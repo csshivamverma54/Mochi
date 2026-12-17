@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#f6f4eb" />
+    <link rel="icon" href="data:," />
+    <title>Mochi · 3D companion</title>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1><span aria-hidden="true">••</span> Mochi</h1>
+        <button id="motion">Pause motion</button>
+      </header>
+      <section aria-label="Character viewer">
+        <div class="shadow"></div>
+        <canvas
+          tabindex="0"
+          aria-label="Mochi. Drag or use arrow keys to rotate. Press Enter to wave."
+        ></canvas>
+        <p id="hint">Drag to rotate · Tap to wave</p>
+      </section>
+      <footer>
+        <label
+          >Expression<select id="expression">
+            <option value="auto">Automatic</option>
+          </select></label
+        >
+        <label>Outfit<select id="outfit"></select></label>
+        <button id="wave">Wave</button><button id="reset">Reset view</button>
+      </footer>
+    </main>
+    <script type="module" src="/src/demo.js"></script>
+  </body>
+</html>

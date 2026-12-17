@@ -1,0 +1,143 @@
+@font-face {
+  font-family: Space;
+  src: url('../title.woff2') format('woff2');
+  font-display: swap;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  color: #153b3d;
+  font:
+    16px Space,
+    system-ui;
+  background: radial-gradient(
+    ellipse at 50% 43%,
+    #fffefa,
+    #f6f4eb 55%,
+    #cfe4df
+  );
+}
+main {
+  display: grid;
+  grid-template-rows: auto minmax(270px, 1fr) auto;
+  min-height: 100dvh;
+  width: min(1100px, 100%);
+  margin: auto;
+  padding: clamp(16px, 4vw, 44px);
+}
+header,
+footer,
+h1 {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+header {
+  justify-content: space-between;
+}
+h1 {
+  margin: 0;
+  letter-spacing: -0.05em;
+}
+h1 span {
+  background: #14383d;
+  color: #74f7e9;
+  border-radius: 15px;
+  padding: 0 10px 4px;
+  font: bold 26px system-ui;
+  letter-spacing: 2px;
+}
+button,
+select {
+  font:
+    600 15px Space,
+    system-ui;
+  min-height: 46px;
+  border: 1px solid #20444736;
+  border-radius: 14px;
+  color: inherit;
+  background: #fffdf5;
+  padding: 10px 17px;
+  cursor: pointer;
+}
+button:hover,
+select:hover {
+  border-color: #137471;
+}
+#motion {
+  background: transparent;
+}
+#wave {
+  background: #153b3d;
+  color: #ffedc9;
+  padding-inline: 29px;
+}
+footer {
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: end;
+}
+label {
+  display: grid;
+  gap: 6px;
+  letter-spacing: 0.04em;
+  font-size: 13px;
+  font-weight: bold;
+}
+select {
+  min-width: 165px;
+}
+section {
+  position: relative;
+  display: grid;
+  grid-template-rows: 1fr auto;
+  min-width: 0;
+}
+canvas {
+  display: block;
+  position: absolute;
+  width: 100%;
+  height: calc(100% - 50px);
+  cursor: grab;
+  touch-action: none;
+}
+canvas:active {
+  cursor: grabbing;
+}
+.shadow {
+  width: min(45%, 280px);
+  height: 7%;
+  position: absolute;
+  bottom: 15%;
+  left: 50%;
+  transform: translateX(-50%);
+  background: radial-gradient(ellipse, #284b4c42, transparent 69%);
+  pointer-events: none;
+}
+p {
+  grid-row: 2;
+  text-align: center;
+  font-size: 14px;
+  opacity: 0.82;
+}
+@media (max-width: 660px) {
+  footer {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  select {
+    min-width: 0;
+    width: 100%;
+  }
+  h1 {
+    font-size: 24px;
+    gap: 6px;
+  }
+  #motion {
+    font-size: 13px;
+    padding-inline: 12px;
+  }
+}
