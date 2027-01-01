@@ -443,3 +443,6 @@ setupDesk({storage,invoke:native?invoke:null,openPlan,updatePreferences,assistan
   stopVoice()
   if(busy)resetAI(true)
 }})
+
+import {setupMobile} from './mobile.js'
+setupMobile({storage,getFacts:()=>{if(!ready)throw Error();return [...facts]},addFact:fact=>changeFact('add',fact)})

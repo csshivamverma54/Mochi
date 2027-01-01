@@ -66,7 +66,7 @@ export function conversation(request = fetch, timeout = 90000) {
     const timer = setTimeout(() => controller.abort(), timeout)
     const prompt = { role: "user", content: text, ...(image ? {images:[image]} : {}) }
     try {
-      const response = await request('http://127.0.0.1:11434/api/chat', {
+      const response = await request((globalThis.mochiOrigin||'http://127.0.0.1:11434')+'/api/chat', {
         method: 'POST', redirect: 'error', credentials: 'omit', signal: controller.signal,
         headers: {'Content-Type':'application/json'},
         body: JSON.stringify({model, stream:true, options:{num_predict:384},

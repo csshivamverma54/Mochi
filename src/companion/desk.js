@@ -1,3 +1,4 @@
+import {mobile,schedulePhone} from './mobile.js'
 import {parseReminder,quiet,complete,instructions,steps,validatePack} from './planner.js'
 import {conversation} from './dialogue.js'
 
@@ -54,6 +55,7 @@ export function setupDesk({storage,invoke,openPlan,updatePreferences,assistant,p
     }
   }catch{broken=true;status('Saved data unavailable. Session only.')}
   function save(){
+    if(mobile)schedulePhone(data)
     try{if(broken)throw Error();storage.setItem(key,JSON.stringify(data))}
     catch{status('Could not save changes. Session only.')}
   }
@@ -166,6 +168,19 @@ export function setupDesk({storage,invoke,openPlan,updatePreferences,assistant,p
   }
   document.body.dataset.theme=data.theme
   $('alerts').disabled=!invoke
+  if(mobile){
+    const field=$('alerts')
+    field.disabled=false
+    field.checked=!!data.phoneAlerts
+    field.parentElement.lastChild.textContent=' Android reminders'
+    field.parentElement.parentElement.querySelector('p:last-child').textContent='Android may delay reminders. Quiet hours move notifications to the next allowed time. Focus mutes the in-app banner only.'
+    field.onchange=()=>{
+      data.phoneAlerts=field.checked
+      schedulePhone(data,true)
+      save()
+    }
+    if(data.phoneAlerts)schedulePhone(data)
+  }
   if(invoke){
     const login=$('login')
     async function startup(enabled){

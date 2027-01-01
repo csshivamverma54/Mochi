@@ -118,3 +118,18 @@ body[data-theme=Contrast] :focus-visible{outline:3px solid yellow}
 .native .stage{min-height:125px}
 #desk article button{margin-right:5px}
 #desk input[type=checkbox]{accent-color:#9bf7d7}
+#transfer{display:grid;gap:8px;font-size:13px}
+#transfer>*{margin-block:5px}
+#transfer :is(input,textarea,button),.phone #settings-panel>input{display:block;width:100%;min-width:0;padding:10px;border:1px solid #557873;background:#193937;color:#ecfff7;border-radius:10px}
+.phone{display:block;background:#11292e;padding:0}
+.phone .companion{width:100%;min-height:100dvh;border:0;border-radius:0;padding:16px;box-shadow:none}
+.phone .stage{height:clamp(205px,40dvh,380px)}
+.phone .companion:has(.panel:not([hidden])) .stage{height:150px}
+.phone .messages{max-height:36dvh}
+.phone :is(button,select,input){min-height:42px}
+.phone input[type=checkbox]{min-height:0;width:20px;height:20px}
+.phone .icon-button{width:42px}
+.phone .viewer-link{display:none}
+.phone .panel{min-width:0}
+.phone .quick-actions button{padding:8px;font-size:13px}
+.phone #chat-input{font-size:16px}

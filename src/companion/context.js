@@ -17,7 +17,7 @@ function unit(v) {
 }
 export async function retrieve(text, facts, signal, request=fetch) {
   if (!facts.length) return []
-  const response = await request('http://127.0.0.1:11434/api/embed',{
+  const response = await request((globalThis.mochiOrigin||'http://127.0.0.1:11434')+'/api/embed',{
     method:'POST',credentials:'omit',redirect:'error',
     signal:AbortSignal.any([signal,AbortSignal.timeout(12000)]),
     headers:{'Content-Type':'application/json'},

@@ -1,0 +1,37 @@
+name: Mochi Android test APK
+on:
+  push:
+    branches: [mochi/phase-1]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: npm ci
+      - run: npm run test:unit
+      - run: npm run android:prepare
+      - run: |
+          cd android
+          bash gradlew --no-daemon assembleDebug
+          cp app/build/outputs/apk/debug/app-debug.apk ../Mochi-Android.apk
+          cd ..
+          unzip -p Mochi-Android.apk assets/public/index.html | grep -q mochi-canvas
+          "$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)/apksigner" verify Mochi-Android.apk
+          sha256sum Mochi-Android.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Mochi-Android
+          path: Mochi-Android.apk
+          if-no-files-found: error
