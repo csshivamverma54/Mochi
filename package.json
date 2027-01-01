@@ -9,13 +9,19 @@
     "dev": "vite --host 127.0.0.1",
     "build": "vite build",
     "preview": "vite preview --host 127.0.0.1",
-    "test": "playwright test"
+    "test": "playwright test",
+    "test:unit": "node --test tests/unit/*.test.js",
+    "desktop:dev": "tauri dev",
+    "desktop:build": "tauri build",
+    "desktop:info": "tauri info"
   },
   "dependencies": {
+    "@tauri-apps/api": "^2.13.0",
     "three": "0.187.0"
   },
   "devDependencies": {
     "@playwright/test": "1.66.0",
+    "@tauri-apps/cli": "^2.13.1",
     "vite": "8.4.4"
   }
 }

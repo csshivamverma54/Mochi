@@ -41,3 +41,43 @@ Pass quality 0–3, elapsed seconds per frame and normalized gaze coordinates fr
 Run `npm run build` followed by `npm run preview`. With Google Chrome installed, run `npm test` after building. Playwright exercises the production viewer at desktop and phone viewport sizes.
 
 The character is procedural. The local font is Space Grotesk. See [font license](FONT-LICENSE) and [Three.js license](THREE-LICENSE).
+
+## Hybrid companion — Phase 1
+
+The original viewer remains at `/`. The independent companion preview is at
+`/companion.html` after `npm ci && npm run dev`.
+
+- Click Mochi or Wave, choose an outfit/graphics level and turn character motion off.
+- Expand Talk to Mochi for deterministic local commands: `help`, `hi`, `time`, `date`, `focus 25`, `stop focus`, `note <text>`, `notes`, and `clear notes`.
+- Preferences and explicit notes use local WebView/browser storage. The focus timer and conversation reset at restart. No API key, cloud model, microphone or screen access is used in Phase 1.
+- In the native window, drag the header and use pin, minimize and close controls. When WebGL is unavailable, local chat remains usable.
+- The browser preview is not a transparent native overlay; window control buttons are deliberately hidden there.
+
+### Windows native development
+
+Install Node.js 22 (22.17+), Rust stable with the MSVC toolchain, Microsoft C++ Build Tools,
+and WebView2 according to the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/).
+
+```sh
+npm ci
+npm run desktop:dev
+npm run desktop:build
+```
+
+The native wrapper is configured for an unsigned Windows NSIS installer. Native compilation,
+overlay behavior, installer installation and device performance require actual Windows validation.
+The original viewer and companion browser preview do not require Rust.
+
+### Run checks
+
+```sh
+npm run test:unit
+npm run build
+npm test
+```
+
+The Playwright suite uses installed Google Chrome by default. Set `MOCHI_CHROME_PATH`
+to an installed Chromium executable when using an alternate browser.
+
+Read [the development blueprint](docs/DEVELOPMENT_BLUEPRINT.md) for the road map, architecture,
+security boundaries, data model and acceptance gates.

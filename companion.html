@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#102d32">
+  <title>Mochi · Personal companion</title>
+</head>
+<body>
+  <main id="companion" class="companion">
+    <header id="drag-region" class="topbar">
+      <div class="identity"><span class="mochi-mark" aria-hidden="true"><i></i><i></i></span><div><h1>Mochi</h1><span id="mode-label">Local companion</span></div></div>
+      <div class="window-tools" aria-label="Companion controls">
+        <button id="pin" class="icon-button native-only" type="button" title="Always on top" aria-label="Always on top" aria-pressed="true">◆</button>
+        <button id="settings-toggle" class="icon-button" type="button" aria-label="Settings" title="Settings" aria-expanded="false">⚙</button>
+        <button id="minimize" class="icon-button native-only" type="button" aria-label="Minimize" title="Minimize">−</button>
+        <button id="close" class="icon-button native-only" type="button" aria-label="Close" title="Close">×</button>
+      </div>
+    </header>
+    <section class="stage" aria-label="Mochi character">
+      <div class="orbit orbit-1"></div><div class="orbit orbit-2"></div><div class="halo"></div><div class="ground-glow"></div>
+      <canvas id="mochi-canvas" tabindex="0" role="button" aria-label="Mochi character. Click or press Enter to wave."></canvas>
+      <div id="fallback" hidden><span class="fallback-face" aria-hidden="true">••</span><p>3D rendering is unavailable. Chat and tools still work.</p></div>
+      <span id="character-state" class="state"><span></span><b id="state-text">Ready</b></span>
+    </section>
+    <div class="greeting"><p id="speech" aria-live="polite">Hey! I’m here when you need me.</p><button id="wave" class="quiet-button" type="button">Wave</button></div>
+    <div id="focus-box" class="focus-box" hidden><div><span>Focus session</span><strong id="focus-time">25:00</strong></div><button id="stop-focus" class="quiet-button" type="button">Stop</button></div>
+    <nav class="actions" aria-label="Companion actions">
+      <button id="chat-toggle" class="primary-button" type="button" aria-expanded="false"><span aria-hidden="true">✦</span> Talk to Mochi</button>
+      <button id="focus-start" class="secondary-button" type="button">Focus 25</button>
+    </nav>
+    <section id="chat-panel" class="panel" aria-label="Conversation" hidden>
+      <div class="panel-title"><h2>Conversation</h2><button id="chat-hide" class="quiet-button" type="button">Close</button></div>
+      <div id="messages" class="messages" role="log" aria-label="Messages" aria-live="polite">
+        <div class="message assistant"><span>Mochi</span><p>Hi! I can keep notes, tell the time and help you focus. Type help to see all local commands.</p></div>
+      </div>
+      <div class="quick-actions" aria-label="Quick commands">
+        <button type="button" data-command="help">Commands</button><button type="button" data-command="notes">Notes</button><button type="button" data-command="time">Time</button>
+      </div>
+      <form id="chat-form"><label class="sr-only" for="chat-input">Message Mochi</label><input id="chat-input" autocomplete="off" maxlength="500" placeholder="Message Mochi…"><button class="send-button" type="submit" aria-label="Send message">↑</button></form>
+    </section>
+    <section id="settings-panel" class="panel" aria-label="Settings" hidden>
+      <div class="panel-title"><h2>Settings</h2><button id="settings-hide" class="quiet-button" type="button">Close</button></div>
+      <label class="setting-row">Outfit<select id="outfit"></select></label>
+      <label class="setting-row">Graphics quality<select id="quality"><option value="0">Battery saver</option><option value="1">Low</option><option value="2">Balanced</option><option value="3">High</option></select></label>
+      <label class="setting-row">Character motion<input id="motion" type="checkbox"></label>
+      <p class="privacy-note">Preferences and notes stay on this device. No microphone, screen or cloud access.</p>
+      <p id="settings-status" role="status"></p>
+      <a class="viewer-link" href="./index.html" id="viewer-link">Open original character viewer</a>
+    </section>
+  </main>
+  <script type="module" src="/src/companion/main.js"></script>
+</body>
+</html>
