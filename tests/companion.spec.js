@@ -157,3 +157,44 @@ test('saved facts require fresh consent and deletion persists',async({page})=>{
   await settings()
   await expect(page.locator('#facts label')).toHaveCount(0)
 })
+
+test('approval, semantic sharing and interruptible voice turn',async({page})=>{
+  await page.addInitScript(()=>{
+    HTMLCanvasElement.prototype.getContext=()=>null
+    window.SpeechRecognition=class {
+      start(){this.onresult({results:[[{transcript:'Explain SQL'}]]})}
+      abort(){}
+    }
+    window.SpeechSynthesisUtterance=class {constructor(t){this.text=t}}
+    Object.defineProperty(window,'speechSynthesis',{value:{
+      getVoices:()=>[{lang:'en-IN',localService:true}],
+      speak(u){window.playing=u.text},cancel(){window.playing=null}
+    }})
+  })
+  const calls=[]
+  await page.route('**/api/chat',r=>{
+    calls.push(r.request().postDataJSON())
+    return r.fulfill({json:{done:true,message:{content:'A query.'}}})
+  })
+  await page.route('**/api/embed',r=>r.fulfill({json:{embeddings:[[1],[1]]}}))
+  page.on('dialog',d=>d.accept())
+  await page.goto('/companion.html')
+  await page.click('#settings-toggle')
+  await page.check('#ai')
+  await page.click('#chat-toggle')
+  await page.fill('#chat-input','I prefer simple examples')
+  await page.click('#ask')
+  await expect(page.locator('#ask')).toHaveText('Ask AI')
+  expect(await page.evaluate(()=>localStorage.getItem('mochi.facts.v1'))).toBeNull()
+  await page.click('#approve')
+  await page.click('#settings-toggle')
+  await page.click('summary')
+  await page.check('#facts input')
+  await page.check('#semantic')
+  await page.click('#chat-toggle')
+  await page.click('#talk')
+  await expect.poll(()=>page.evaluate(()=>window.playing)).toBe('A query.')
+  expect(calls.at(-1).messages[0].content).toContain('I prefer simple examples')
+  await page.click('#interrupt')
+  expect(await page.evaluate(()=>window.playing)).toBeNull()
+})

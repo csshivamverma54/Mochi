@@ -1,3 +1,6 @@
+import { invoke } from '@tauri-apps/api/core'
+import { suggest, reaction, retrieve } from './context.js'
+let retrieval, voiced = false
 import './style.css'
 import { isTauri } from '@tauri-apps/api/core'
 import { getCurrentWindow } from '@tauri-apps/api/window'
@@ -65,7 +68,7 @@ function fitWindow() {
   })
 }
 function togglePanel(next) {
-  if (panel === "chat") stopVoice()
+  if (panel === "chat") { stopVoice(); propose("") }
   panel = panel === next ? null : next
   $('#chat-panel').hidden = panel !== 'chat'
   $('#settings-panel').hidden = panel !== 'settings'
@@ -180,6 +183,9 @@ const input = $('#chat-input'), feedback = $('#feedback')
 let generation = 0, busy = false
 let bubble
 function resetAI(cancelOnly = false) {
+  retrieval?.abort()
+  voiced = false
+  stopVoice()
   if (bubble) bubble.textContent += ' [Stopped]'
   bubble = null
   generation++
@@ -195,7 +201,7 @@ $('#model').onchange = resetAI
 $('#ai').onchange = () => {
   resetAI()
   const enabled = $('#ai').checked
-  $('#model-row').hidden = $('#ask').hidden = $('#forget').hidden = !enabled
+  $('#talk').hidden = $('#model-row').hidden = $('#ask').hidden = $('#forget').hidden = !enabled
   $('#mode-label').textContent = enabled ? 'Local commands + AI' : 'Local companion'
   feedback.textContent = enabled ? 'Enter runs commands. Ask AI uses Ollama.' : ''
 }
@@ -203,6 +209,11 @@ $('#ask').onclick = async () => {
   if (busy) return resetAI(true)
   const text = input.value.trim(), model = $('#model').value.trim()
   if (!text || !model) { feedback.textContent = 'Enter a prompt and choose a model in Settings.'; return }
+  const aloud = voiced
+  voiced = false
+  stopVoice()
+  $('#interrupt').hidden = !aloud
+  propose(text)
   const id = ++generation
   busy = true
   input.value = ''
@@ -211,9 +222,17 @@ $('#ask').onclick = async () => {
   feedback.textContent = 'Waiting for Ollama…'
   character?.express('thinking',45000)
   try {
+    const selected = facts.filter(item => shared.has(item))
+    let memories = selected, fallback = false
+    if ($('#semantic').checked && selected.length) {
+      retrieval = new AbortController()
+      try { memories = await retrieve(text,selected,retrieval.signal) }
+      catch { memories = selected.slice(0,4); fallback = true }
+      if (id !== generation) return
+    }
     const reply = await dialogue.ask(text,model,{
       style: $('#tone').value,
-      memories: facts.filter(item => shared.has(item)),
+      memories,
       display(part) {
         if (id !== generation) return
         if (!bubble) {
@@ -229,11 +248,15 @@ $('#ask').onclick = async () => {
     })
     if (id !== generation) return
     bubble = null
-    say(reply.length > 100 ? 'Your answer is in the conversation.' : reply,'happy')
-    feedback.textContent = ''
+    const [mood, greeting] = reaction(text)
+    say(reply.length > 100 || mood !== 'happy' ? greeting : reply,mood)
+    feedback.textContent = fallback ? 'Embeddings unavailable. Used first four selected facts.' : ''
+    $('#interrupt').hidden = true
+    if (aloud && panel === 'chat' && !document.hidden) speak(reply)
   } catch {
     if (id !== generation) return
-    if (bubble) bubble.textContent += ' [Interrupted]'
+    stopVoice()
+    if (bubble) bubble.textContent += " [Interrupted]"
     bubble = null
     if (!input.value) input.value = text
     feedback.textContent = 'No reply. Check Ollama, model name and allowed origin.'
@@ -246,6 +269,7 @@ const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition
 const speech = window.speechSynthesis
 let recording, playback, limit
 function stopVoice() {
+  $('#interrupt').hidden = true
   clearTimeout(limit)
   const previous = recording
   recording = playback = null
@@ -255,10 +279,18 @@ function stopVoice() {
   $('#read').textContent = 'Read reply'
   feedback.textContent = ''
 }
-$('#dictate').onclick = () => {
+$('#interrupt').onclick = () => busy ? resetAI(true) : stopVoice()
+$('#talk').onclick = () => {
+  if (busy) resetAI(true)
+  stopVoice()
+  if (input.value.trim()) { feedback.textContent = 'Send or clear your draft first.'; return }
+  listen(true)
+}
+$('#dictate').onclick = () => listen(false)
+function listen(auto) {
   if (recording) return stopVoice()
   if (!Recognition) { feedback.textContent = 'Dictation unavailable here. Type your message.'; return }
-  if (!confirm('Your browser may send audio to its speech service. Dictate one phrase for review?')) return
+  if (!confirm(auto ? 'Your speech service may process audio remotely. Send one spoken phrase directly to Ollama with selected context and read its answer aloud?' : 'Your browser may send audio to its speech service. Dictate one phrase for review?')) return
   stopVoice()
   try {
     const mic = recording = new Recognition()
@@ -269,7 +301,11 @@ $('#dictate').onclick = () => {
       stopVoice()
       input.value = draft.slice(0,500)
       feedback.textContent = draft.length > 500 ? 'Draft shortened to 500 characters. Review before sending.' : 'Review your draft before sending.'
-      input.focus()
+      if (auto && draft.length <= 500 && draft && !busy && $('#ai').checked && draft === e.results[0][0].transcript.trim()) {
+        voiced = true
+        $('#ask').click()
+        voiced = false
+      } else input.focus()
     }
     mic.onerror = () => {
       if (recording === mic) { stopVoice(); feedback.textContent = 'Dictation failed. Check microphone permission or type instead.' }
@@ -278,18 +314,24 @@ $('#dictate').onclick = () => {
     $('#dictate').textContent = 'Cancel mic'
     feedback.textContent = 'Listening…'
     limit = setTimeout(stopVoice,20000)
+    $('#interrupt').hidden = false
+    character?.express('curious',2000)
     mic.start()
   } catch { stopVoice(); feedback.textContent = 'Could not start dictation.' }
 }
 $('#read').onclick = () => {
   if (playback) return stopVoice()
   stopVoice()
+  speak([...document.querySelectorAll('.assistant p')].at(-1).textContent)
+}
+function speak(text) {
   const voice = speech?.getVoices().find(v => v.localService && v.lang.startsWith('en'))
   if (!voice) { feedback.textContent = 'No local English voice available. Try again or read the text.'; return }
-  const utterance = playback = new SpeechSynthesisUtterance([...document.querySelectorAll('.assistant p')].at(-1).textContent)
+  const utterance = playback = new SpeechSynthesisUtterance(text)
   utterance.voice = voice
   utterance.onend = utterance.onerror = () => { if (playback === utterance) stopVoice() }
   $('#read').textContent = 'Stop voice'
+  $('#interrupt').hidden = false
   speech.speak(utterance)
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden) stopVoice() })
@@ -299,24 +341,50 @@ const memoryKey = 'mochi.facts.v1'
 let facts = []
 const shared = new Set()
 const statusLine = $('#memory-status')
-try {
-  const saved = JSON.parse(storage?.getItem(memoryKey) || '[]')
-  if (!Array.isArray(saved) || saved.length > 8 ||
-      saved.some(x => typeof x !== 'string' || !x.trim() || x.length > 160)) throw Error()
-  facts = saved
-} catch {
-  statusLine.textContent = 'Memory could not be loaded. Saving disabled.'
-  $('#remember button').disabled = true
+let writing = false, ready = false
+async function initializeMemory() {
+  try {
+    const saved = JSON.parse(storage?.getItem(memoryKey) || '[]')
+    if (!Array.isArray(saved) || saved.length > 64 ||
+        saved.some(x => typeof x !== 'string' || !x.trim() || x.length > 160)) throw Error()
+    facts = native ? await invoke('memories',{operation:'load',items:saved}) : saved
+    if (native && saved.length) storage.removeItem(memoryKey)
+    ready = true
+    drawFacts()
+  } catch {
+    statusLine.textContent = 'Could not load memory. Saving disabled.'
+  }
 }
-function saveFacts(next) {
-  try { storage.setItem(memoryKey, JSON.stringify(next)) }
-  catch { statusLine.textContent = 'Storage unavailable. No changes saved.'; return false }
-  facts = next
-  resetAI()
-  drawFacts()
-  statusLine.textContent = 'Saved locally. AI context reset.'
-  return true
+async function changeFact(operation, fact) {
+  if (!ready || writing) return false
+  writing = true
+  try {
+    const next = operation === 'add' ? [...facts,fact] : facts.filter(x=>x!==fact)
+    if (!native) storage.setItem(memoryKey,JSON.stringify(next))
+    facts = native ? await invoke('memories',{operation,items:[fact]}) : next
+    shared.delete(fact)
+    resetAI()
+    drawFacts()
+    statusLine.textContent = 'Saved locally. AI context reset.'
+    return true
+  } catch {
+    statusLine.textContent = 'Could not update memory.'
+    return false
+  } finally { writing = false }
 }
+function propose(text) {
+  const item = suggest(text)
+  $('#candidate').textContent = item
+  $('#proposal').hidden = !item || facts.includes(item) || facts.length >= 64 || !ready
+}
+$('#dismiss').onclick = () => propose('')
+$('#approve').onclick = async () => {
+  if (await changeFact('add',$('#candidate').textContent)) {
+    propose('')
+    feedback.textContent = 'Saved. Select it in Settings to share it.'
+  } else feedback.textContent = 'Memory could not be saved.'
+}
+$('#semantic').onchange = resetAI
 function drawFacts() {
   const list = $('#facts')
   list.replaceChildren()
@@ -335,19 +403,19 @@ function drawFacts() {
     const remove = document.createElement('button')
     remove.textContent = 'Delete'
     remove.onclick = () => {
-      if (saveFacts(facts.filter(x => x !== fact))) shared.delete(fact)
+      changeFact('delete',fact)
     }
     list.append(label, remove)
   }
 }
-$('#remember').onsubmit = event => {
+$('#remember').onsubmit = async event => {
   event.preventDefault()
   const fact = $('#fact').value.trim()
-  if (!fact || facts.includes(fact) || facts.length >= 8) {
-    statusLine.textContent = 'Use a unique fact. Limit 8 memories.'
+  if (!fact || facts.includes(fact) || facts.length >= 64) {
+    statusLine.textContent = 'Use a unique fact. Limit 64 memories.'
     return
   }
-  if (saveFacts([...facts,fact])) $('#fact').value = ''
+  if (await changeFact('add',fact)) $('#fact').value = ''
 }
 $('#tone').onchange = () => {
   resetAI()
@@ -358,4 +426,4 @@ try {
   const tone = storage?.getItem('mochi.style')
   if ([...$('#tone').options].some(o => o.value === tone)) $('#tone').value = tone
 } catch {}
-drawFacts()
+initializeMemory()

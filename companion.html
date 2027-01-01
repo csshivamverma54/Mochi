@@ -37,6 +37,8 @@
       <div class="quick-actions" aria-label="Quick commands">
         <button type="button" data-command="help">Commands</button><button type="button" data-command="notes">Notes</button><button type="button" data-command="time">Time</button>
       </div>
+      <div class="quick-actions" id="proposal" hidden><span id="candidate"></span><button id="approve">Save memory</button><button id="dismiss">Dismiss</button></div>
+      <div class="quick-actions"><button id="talk" hidden>Speak to AI</button><button id="interrupt" hidden>Interrupt</button></div>
       <div class="quick-actions"><button id="dictate" type="button">Dictate</button><button id="read" type="button">Read reply</button><button id="ask" type="button" hidden>Ask AI</button><button id="forget" type="button" hidden>Reset AI context</button></div><small id="feedback" role="status"></small>
       <form id="chat-form"><label class="sr-only" for="chat-input">Message Mochi</label><input id="chat-input" autocomplete="off" maxlength="500" placeholder="Message Mochi…"><button class="send-button" type="submit" aria-label="Send message">↑</button></form>
     </section>
@@ -45,7 +47,8 @@
       <label class="setting-row">Enable local AI<input type="checkbox" id="ai"></label><label class="setting-row" hidden id="model-row">Ollama model<input id="model" maxlength="100" value="qwen2.5:0.5b"></label><p class="privacy-note">Ask AI sends your prompt and up to four prior AI exchanges to this computer on port 11434. Enter runs local commands.</p>
       <label class="setting-row">Reply style<select id="tone"><option>Companion</option><option>Mentor</option><option>Concise</option></select></label>
       <details><summary>Long-term memory</summary>
-        <p class="privacy-note">Save up to 8 facts in plain text on this device. Avoid secrets. Only checked facts go to Ollama this session. Changes reset AI context.</p>
+        <p class="privacy-note">Save up to 64 facts in plain text on this device. Avoid secrets. Only checked facts go to Ollama this session. Changes reset AI context.</p>
+        <label class="setting-row">Semantic recall<input id="semantic" type="checkbox"></label><p class="privacy-note">Uses Ollama all-minilm to rank checked facts. If unavailable, only the first four checked facts are used.</p>
         <form id="remember"><input id="fact" aria-label="New memory" placeholder="I’m learning Python" required maxlength="160"><button>Save</button></form>
         <div id="facts"></div><small id="memory-status" role="status"></small>
       </details>

@@ -86,12 +86,20 @@ security boundaries, data model and acceptance gates.
 
 Run the companion as above. In Settings enable local AI for this session and enter an installed local Ollama model tag (default qwen2.5:0.5b). Start Ollama on 127.0.0.1 port 11434. If cross-origin access fails, allow only your specific companion origin in Ollama. Use a trusted local model and server. Server data handling is separate from Mochi.
 
-Enter runs commands. Click Ask AI for conversation. Requests include the last four successful AI exchanges at most. Cancel AI discards pending output and resets context. Reset AI context leaves displayed messages intact. Notes are never automatically attached.
+Enter runs commands. Click Ask AI for conversation. Requests include the last four successful AI exchanges at most. Cancel AI stops the current turn. Reset AI context leaves displayed messages intact. Notes are never automatically attached.
 
 Dictate requests confirmation each time and creates an editable draft. Browser recognition may process audio remotely. Cancel mic discards pending recognition. Read reply uses a local English voice, including when the latest response contains notes. Speech features depend on browser and WebView support. Typed commands remain available. Tests use simulated speech and model services. Real hardware testing is pending.
 
 ## Streaming and memory preview
 
-Choose Companion, Mentor or Concise in Settings. The selected style persists locally and guides Ask AI responses. In Long-term memory, save up to eight facts of 160 characters each. Check a fact to include it with every Ask AI request this session. Reloading clears sharing selections. Changing style, model or memory resets model context. Delete removes a saved fact from local storage. It cannot recall data already sent or erase text in visible messages. Avoid secrets. Storage is unencrypted and specific to this browser origin or desktop profile. Clearing site data removes saved facts.
+Choose Companion, Mentor or Concise in Settings. The selected style persists locally and guides Ask AI responses. In Long-term memory, save up to 64 facts of 160 characters each. Check a fact to include it with every Ask AI request this session. Reloading clears sharing selections. Changing style, model or memory resets model context. Delete removes a saved fact from local storage. It cannot recall data already sent or erase text in visible messages. Avoid secrets. Storage is unencrypted and specific to this browser origin or desktop profile. Clearing site data removes saved facts.
 
 Replies appear progressively as Ollama returns newline-delimited JSON. Cancel AI stops the current turn while retaining earlier completed turns. Stopped or interrupted text stays visible but is excluded from subsequent model history. The 90-second request limit includes generation time.
+
+## Memory and voice preview
+
+Desktop builds migrate the existing WebView facts once into memory.sqlite3 under the app data folder. The browser preview uses localStorage. Both stores are plaintext. The desktop migration commits before removing the legacy copy. Neither chat transcripts nor embeddings are persisted. A local English pattern matcher offers to save personal statements from Ask AI. Review each suggestion before saving. Saved facts remain unchecked by default.
+
+For semantic recall install all-minilm in local Ollama, check facts and turn on Semantic recall. The prompt and all checked facts go to the local embedding endpoint. Cosine similarity ranks up to four matches for chat, including eligible name and preference entries. If unavailable, the first four checked facts are used. Earlier AI exchanges may still reference previous results until context is reset. Context changes clear conversation history. English keyword rules select expressive reactions.
+
+Speak to AI confirms one spoken turn, sends recognized speech automatically and plays the completed reply with a local English voice. Interrupt cancels capture, generation or playback. Use Speak to AI again to take the next turn. Dictate remains review-first. Speech recognition availability and remote processing depend on the host. No background listening.
