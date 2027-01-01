@@ -1,8 +1,10 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+mod actions;
 
 fn main() {
     tauri::Builder::default()
-        .invoke_handler(tauri::generate_handler![memories])
+        .manage(actions::Workspace::default())
+        .invoke_handler(tauri::generate_handler![memories, actions::choose_folder, actions::desktop_action])
         .run(tauri::generate_context!())
         .expect("Mochi desktop failed to start");
 }
