@@ -127,3 +127,19 @@ Open Talk to Mochi → Desktop actions. The Windows app can run steps without a 
 5. Launch Calculator or Notepad, open an HTTPS URL, or search DuckDuckGo. Confirm the exact destination. Searches disclose the query to the search service. Completion confirms a launch request only. Mochi does not inspect web accounts or control browser tabs.
 
 Up to 12 steps run in order. Denial or failure skips subsequent steps. Stop cannot reverse a completed write or interrupt a native action already in progress. No delete, arbitrary commands or automatic AI actions. Document support is UTF-8 .txt, .md, .csv and .log up to 64 KiB. The last 50 action types, timestamps and outcomes are stored in localStorage and can be cleared. History omits paths, document bodies, queries and URLs. Permissions and previews are managed by the UI. Native code restricts the folder, file types, application names and URL scheme.
+
+## Phase 7 — Tasks and routines
+
+Open Tasks & routines. Preview “Study SQL in 20 minutes”, “Call Alex tomorrow at 18:00” or “Review notes weekly at 09:30”. Check local time and save. Manual dates also work. Edit, pause/resume, snooze, complete or delete tasks. A repeating task keeps one pending occurrence until marked done, then advances to the next future local day/week. Times are stored as timestamps. Recheck times after travel. Up to 100 tasks per profile.
+
+Windows reminders, login startup and focus suggestions are optional. Quiet hours default to 22:00–08:00 local. During focus and quiet hours tasks remain visible but alerts wait. Windows notifications omit titles and group due tasks. The app checks about every 15 seconds while running, also on visibility changes. Hidden windows, OS sleep and notification policies can delay or suppress alerts. Use Hide to tray to keep Mochi running. Quit stops timers. Missed reminders are checked on reopening. This is not a system alarm service.
+
+Plan → Build locally recognizes commands separated by “then” or newlines. Try “open Calculator then search for Python examples”. Supported patterns include create folder docs, create file docs/plan.md with text Hello, list docs, read docs/plan.md and open an HTTPS address. Draft with Ollama requires local AI enabled and sends only the request and planning instructions. Invalid steps are rejected. Check the draft, connect a trusted project folder if needed, and approve each step. No unattended scheduled writes or AI approval.
+
+## Phase 8 — Personalization and data-only plugins
+
+Settings includes Lagoon, Plum and Contrast themes, available local speech voices, speech rate and a preferred installed Ollama model tag. The choice of model persists separately from the session AI switch. Use trusted local models only.
+
+Packs → import JSON (up to 64 KiB), preview, apply appearance or review actions. Example in examples/study.json. Each v1 pack declares its name and optional theme, existing outfit and/or 1–12 planner steps. Each step declares op, target and optional body. No executable scripts, direct model calls or background permissions. Imported packs never run on import. Save routine stores a draft locally. Remove drops the saved copy, without reverting already applied settings. Built-in packs remain available. JSON export uses the browser download mechanism and may depend on WebView support.
+
+Settings, tasks and up to 20 user packs are stored as plaintext in this browser or desktop profile. Keep secrets out of requests, titles, routine bodies and exports. No synchronization or voice cloning. Extensions use the existing action and appearance options. Custom executable plugin loading, model training and new character geometry are outside this version.

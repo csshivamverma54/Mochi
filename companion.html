@@ -17,6 +17,7 @@
         <button id="close" class="icon-button native-only" type="button" aria-label="Close" title="Close">×</button>
       </div>
     </header>
+    <button class="secondary-button" id="desk-open">Tasks & routines</button><button id="due-banner" hidden></button>
     <section class="stage" aria-label="Mochi character">
       <div class="orbit orbit-1"></div><div class="orbit orbit-2"></div><div class="halo"></div><div class="ground-glow"></div>
       <canvas id="mochi-canvas" tabindex="0" role="button" aria-label="Mochi character. Click or press Enter to wave."></canvas>
@@ -62,6 +63,7 @@
       <a class="viewer-link" href="./index.html" id="viewer-link">Open original character viewer</a>
     </section>
   </main>
+    <dialog id="desk" aria-label="Tasks and routines"></dialog>
     <dialog id="actions" aria-label="Desktop actions"></dialog>
     <dialog id="review" aria-labelledby="review-heading"></dialog>
   <script type="module" src="/src/companion/main.js"></script>

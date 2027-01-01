@@ -99,3 +99,22 @@ details button,#fact{background:#203b3c;border:1px solid #52736c;border-radius:8
 #actions #approval{padding:10px;background:#21433e;border-radius:12px;margin-top:10px}
 #actions #approval pre{width:100%;padding:6px}
 #actions li{margin-bottom:6px}
+#desk{width:min(440px,96vw);max-height:94dvh;overflow:auto;overflow-wrap:anywhere;background:#102b30;color:#e0f4ed;border:1px solid #55837a;border-radius:18px;padding:16px;font-size:13px}
+#desk::backdrop{background:#071319e0}
+#desk header,#desk nav{display:flex;align-items:center;justify-content:space-between;gap:4px;flex-wrap:wrap;margin-bottom:12px}
+#desk :is(input,select,textarea,button),#due-banner{min-width:0;max-width:100%;background:#204146;color:inherit;font:inherit;border:1px solid #567a77;padding:8px;border-radius:9px;margin:3px 0}
+#desk label{display:block;margin:9px 0}
+#desk label :is(input:not([type=checkbox]),textarea,select){display:block;width:100%}
+#desk :is(article,pre){background:#091f25;border-radius:10px;padding:10px;margin:10px 0;white-space:pre-wrap}
+#desk strong{display:block;margin-bottom:6px}
+#desk :is(p,output){color:#b0e5d6;margin:7px 0}
+#desk :is(#schedule,#inspect,[aria-pressed=true]),#due-banner{background:#a6f6d8;color:#103233}
+#desk pre:empty{display:none}
+body[data-theme=Plum] :is(.companion,#desk,.panel){background:linear-gradient(145deg,#412745,#23182f);border-color:#aa80ac}
+body[data-theme=Plum] :is(.primary-button,#desk [aria-pressed=true]){background:#f5c4ed}
+body[data-theme=Contrast] :is(.companion,#desk,.panel,button,input,select,textarea,.message,.greeting){color:white!important;background:black!important;border:2px solid white!important}
+body[data-theme=Contrast] :focus-visible{outline:3px solid yellow}
+#desk-open{align-self:center;padding:5px 14px;min-height:30px}
+.native .stage{min-height:125px}
+#desk article button{margin-right:5px}
+#desk input[type=checkbox]{accent-color:#9bf7d7}

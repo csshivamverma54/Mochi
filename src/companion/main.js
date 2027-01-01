@@ -325,10 +325,11 @@ $('#read').onclick = () => {
   speak([...document.querySelectorAll('.assistant p')].at(-1).textContent)
 }
 function speak(text) {
-  const voice = speech?.getVoices().find(v => v.localService && v.lang.startsWith('en'))
+  const voice = speech?.getVoices().find(v=>v.localService && v.voiceURI && v.voiceURI === $('#speaker')?.value) || speech?.getVoices().find(v => v.localService && v.lang.startsWith('en'))
   if (!voice) { feedback.textContent = 'No local English voice available. Try again or read the text.'; return }
   const utterance = playback = new SpeechSynthesisUtterance(text)
   utterance.voice = voice
+  utterance.rate = Number($('#speed')?.value)||1
   utterance.onend = utterance.onerror = () => { if (playback === utterance) stopVoice() }
   $('#read').textContent = 'Stop voice'
   $('#interrupt').hidden = false
@@ -435,4 +436,10 @@ setupReview(storage, () => {
 }, mood => character?.express(mood))
 
 import { setupActions } from './actions.js'
-setupActions(native ? invoke : null,storage,()=>{stopVoice();if(busy)resetAI(true)})
+const openPlan=setupActions(native ? invoke : null,storage,()=>{stopVoice();if(busy)resetAI(true)})
+
+import {setupDesk} from './desk.js'
+setupDesk({storage,invoke:native?invoke:null,openPlan,updatePreferences,assistant,prepare(){
+  stopVoice()
+  if(busy)resetAI(true)
+}})

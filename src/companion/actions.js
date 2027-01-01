@@ -105,11 +105,12 @@ export function setupActions(invoke,storage,prepare){
     draw()
   }
   async function connect(revoke){
+    const draft=!root && !revoke ? queue : []
     root=''
     clear()
     el('connect').disabled=true
     el('leave').disabled=true
-    try{root=await invoke('choose_folder',{revoke})}
+    try{root=await invoke('choose_folder',{revoke});queue=draft}
     catch(e){result.textContent=String(e)}
     finally{el('leave').disabled=false;draw()}
   }
@@ -173,4 +174,5 @@ export function setupActions(invoke,storage,prepare){
   }
   el('leave').onclick=()=>d.close()
   d.onclose=()=>{clear();if(root)connect(true)}
+  return steps=>{document.querySelector("#actions-open").click();queue=[...steps];draw();result.textContent="Draft only. Connect a folder before running file steps.";if(queue.some(s=>!["web","app"].includes(s.op)))el("run").disabled=true}
 }
