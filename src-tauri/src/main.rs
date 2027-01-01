@@ -1,10 +1,15 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+mod resident;
 mod actions;
 
 fn main() {
     tauri::Builder::default()
+        .plugin(tauri_plugin_single_instance::init(|app, _, _| resident::restore(app)))
+        .plugin(tauri_plugin_autostart::Builder::new().build())
+        .plugin(tauri_plugin_notification::init())
+        .setup(resident::install)
         .manage(actions::Workspace::default())
-        .invoke_handler(tauri::generate_handler![memories, actions::choose_folder, actions::desktop_action])
+        .invoke_handler(tauri::generate_handler![resident::startup, resident::remind, memories, actions::choose_folder, actions::desktop_action])
         .run(tauri::generate_context!())
         .expect("Mochi desktop failed to start");
 }
