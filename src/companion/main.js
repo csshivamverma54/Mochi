@@ -52,6 +52,7 @@ function addMessage(role, text) {
   log.append(entry)
   while (log.children.length > 80) log.firstElementChild.remove()
   log.scrollTop = log.scrollHeight
+  return body
 }
 function fitWindow() {
   if (!native) return
@@ -177,12 +178,16 @@ import { conversation } from './dialogue.js'
 const dialogue = conversation()
 const input = $('#chat-input'), feedback = $('#feedback')
 let generation = 0, busy = false
-function resetAI() {
+let bubble
+function resetAI(cancelOnly = false) {
+  if (bubble) bubble.textContent += ' [Stopped]'
+  bubble = null
   generation++
-  dialogue.reset()
+  if (cancelOnly === true) dialogue.cancel()
+  else dialogue.reset()
   busy = false
   $('#ask').textContent = 'Ask AI'
-  feedback.textContent = 'AI context cleared. Visible messages remain.'
+  feedback.textContent = cancelOnly === true ? 'Reply stopped.' : 'AI context cleared. Visible messages remain.'
   character?.express('normal', 0)
 }
 $('#forget').onclick = resetAI
@@ -195,7 +200,7 @@ $('#ai').onchange = () => {
   feedback.textContent = enabled ? 'Enter runs commands. Ask AI uses Ollama.' : ''
 }
 $('#ask').onclick = async () => {
-  if (busy) return resetAI()
+  if (busy) return resetAI(true)
   const text = input.value.trim(), model = $('#model').value.trim()
   if (!text || !model) { feedback.textContent = 'Enter a prompt and choose a model in Settings.'; return }
   const id = ++generation
@@ -206,13 +211,30 @@ $('#ask').onclick = async () => {
   feedback.textContent = 'Waiting for Ollama…'
   character?.express('thinking',45000)
   try {
-    const reply = await dialogue.ask(text,model)
+    const reply = await dialogue.ask(text,model,{
+      style: $('#tone').value,
+      memories: facts.filter(item => shared.has(item)),
+      display(part) {
+        if (id !== generation) return
+        if (!bubble) {
+          bubble = addMessage('assistant','')
+          character?.express('focused',90000)
+        }
+        const log = $('#messages')
+        const follow = log.scrollHeight - log.clientHeight - log.scrollTop < 30
+        bubble.textContent = part
+        feedback.textContent = 'Writing…'
+        if (follow) log.scrollTop = log.scrollHeight
+      }
+    })
     if (id !== generation) return
-    addMessage('assistant',reply)
+    bubble = null
     say(reply.length > 100 ? 'Your answer is in the conversation.' : reply,'happy')
     feedback.textContent = ''
   } catch {
     if (id !== generation) return
+    if (bubble) bubble.textContent += ' [Interrupted]'
+    bubble = null
     if (!input.value) input.value = text
     feedback.textContent = 'No reply. Check Ollama, model name and allowed origin.'
     say('Local commands are still available.','confused')
@@ -272,3 +294,68 @@ $('#read').onclick = () => {
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden) stopVoice() })
 window.addEventListener('pagehide', () => { stopVoice(); resetAI() })
+
+const memoryKey = 'mochi.facts.v1'
+let facts = []
+const shared = new Set()
+const statusLine = $('#memory-status')
+try {
+  const saved = JSON.parse(storage?.getItem(memoryKey) || '[]')
+  if (!Array.isArray(saved) || saved.length > 8 ||
+      saved.some(x => typeof x !== 'string' || !x.trim() || x.length > 160)) throw Error()
+  facts = saved
+} catch {
+  statusLine.textContent = 'Memory could not be loaded. Saving disabled.'
+  $('#remember button').disabled = true
+}
+function saveFacts(next) {
+  try { storage.setItem(memoryKey, JSON.stringify(next)) }
+  catch { statusLine.textContent = 'Storage unavailable. No changes saved.'; return false }
+  facts = next
+  resetAI()
+  drawFacts()
+  statusLine.textContent = 'Saved locally. AI context reset.'
+  return true
+}
+function drawFacts() {
+  const list = $('#facts')
+  list.replaceChildren()
+  for (const fact of facts) {
+    const label = document.createElement('label')
+    const check = document.createElement('input')
+    check.type = 'checkbox'
+    check.checked = shared.has(fact)
+    check.onchange = () => {
+      if (check.checked) shared.add(fact)
+      else shared.delete(fact)
+      resetAI()
+      statusLine.textContent = shared.size + ' selected for Ask AI. Context reset.'
+    }
+    label.append(check, fact)
+    const remove = document.createElement('button')
+    remove.textContent = 'Delete'
+    remove.onclick = () => {
+      if (saveFacts(facts.filter(x => x !== fact))) shared.delete(fact)
+    }
+    list.append(label, remove)
+  }
+}
+$('#remember').onsubmit = event => {
+  event.preventDefault()
+  const fact = $('#fact').value.trim()
+  if (!fact || facts.includes(fact) || facts.length >= 8) {
+    statusLine.textContent = 'Use a unique fact. Limit 8 memories.'
+    return
+  }
+  if (saveFacts([...facts,fact])) $('#fact').value = ''
+}
+$('#tone').onchange = () => {
+  resetAI()
+  try { storage.setItem('mochi.style', $('#tone').value) }
+  catch { $('#settings-status').textContent = 'Style applies to this session only.' }
+}
+try {
+  const tone = storage?.getItem('mochi.style')
+  if ([...$('#tone').options].some(o => o.value === tone)) $('#tone').value = tone
+} catch {}
+drawFacts()

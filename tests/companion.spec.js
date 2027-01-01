@@ -96,7 +96,7 @@ test('review dictation, ask explicitly, reset context and read locally', async (
   })
   await page.route('http://127.0.0.1:11434/api/chat',route=>{
     requests.push(route.request().postDataJSON())
-    return route.fulfill({json:{message:{content:'Predict a number.'}}})
+    return route.fulfill({json:{message:{content:'Predict a number.'},done:true}})
   })
   page.on('dialog',d=>d.accept())
   await page.goto('/companion.html')
@@ -116,4 +116,44 @@ test('review dictation, ask explicitly, reset context and read locally', async (
   await page.click('#read')
   expect(await page.evaluate(()=>window.spoken)).toBe('Predict a number.')
   await page.click('#read')
+})
+
+test('saved facts require fresh consent and deletion persists',async({page})=>{
+  await page.addInitScript(()=>{HTMLCanvasElement.prototype.getContext=()=>null})
+  const calls=[]
+  await page.route('http://127.0.0.1:11434/api/chat',route=>{
+    calls.push(route.request().postDataJSON())
+    return route.fulfill({json:{done:true,message:{content:'OK'}}})
+  })
+  await page.goto('/companion.html')
+  const settings=async()=>{
+    await page.click('#settings-toggle')
+    await page.check('#ai')
+    await page.click('summary')
+  }
+  const send=async()=>{
+    await page.click('#chat-toggle')
+    await page.fill('#chat-input','hi')
+    await page.click('#ask')
+    await expect(page.locator('#ask')).toHaveText('Ask AI')
+  }
+  await settings()
+  await page.selectOption('#tone','Mentor')
+  await page.fill('#fact','Learn Python')
+  await page.click('#remember button')
+  await page.check('#facts input')
+  await send()
+  expect(calls[0].stream).toBe(true)
+  expect(calls[0].messages[0].content).toContain('Learn Python')
+  await page.reload()
+  await settings()
+  await expect(page.locator('#tone')).toHaveValue('Mentor')
+  await expect(page.locator('#facts input')).not.toBeChecked()
+  await send()
+  expect(JSON.stringify(calls[1])).not.toContain('Learn Python')
+  await page.click('#settings-toggle')
+  await page.click('#facts button')
+  await page.reload()
+  await settings()
+  await expect(page.locator('#facts label')).toHaveCount(0)
 })

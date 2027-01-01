@@ -89,3 +89,9 @@ Run the companion as above. In Settings enable local AI for this session and ent
 Enter runs commands. Click Ask AI for conversation. Requests include the last four successful AI exchanges at most. Cancel AI discards pending output and resets context. Reset AI context leaves displayed messages intact. Notes are never automatically attached.
 
 Dictate requests confirmation each time and creates an editable draft. Browser recognition may process audio remotely. Cancel mic discards pending recognition. Read reply uses a local English voice, including when the latest response contains notes. Speech features depend on browser and WebView support. Typed commands remain available. Tests use simulated speech and model services. Real hardware testing is pending.
+
+## Streaming and memory preview
+
+Choose Companion, Mentor or Concise in Settings. The selected style persists locally and guides Ask AI responses. In Long-term memory, save up to eight facts of 160 characters each. Check a fact to include it with every Ask AI request this session. Reloading clears sharing selections. Changing style, model or memory resets model context. Delete removes a saved fact from local storage. It cannot recall data already sent or erase text in visible messages. Avoid secrets. Storage is unencrypted and specific to this browser origin or desktop profile. Clearing site data removes saved facts.
+
+Replies appear progressively as Ollama returns newline-delimited JSON. Cancel AI stops the current turn while retaining earlier completed turns. Stopped or interrupted text stays visible but is excluded from subsequent model history. The 90-second request limit includes generation time.

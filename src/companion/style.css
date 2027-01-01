@@ -73,3 +73,7 @@ h1,h2,p{margin:0}h1{font-size:20px;letter-spacing:-.045em;line-height:1.1}h2{fon
 #feedback:empty{display:none}
 .native .panel{flex-shrink:0}
 #ask{background:#9bf7d7;color:#112b2b}
+summary{cursor:pointer;color:#9bf7d7;font-size:14px}
+#facts,#remember{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;margin:10px 0;font-size:13px;overflow-wrap:anywhere}
+details button,#fact{background:#203b3c;border:1px solid #52736c;border-radius:8px;padding:7px;min-width:0}
+#memory-status{color:#ace7d6}
