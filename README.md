@@ -81,3 +81,11 @@ to an installed Chromium executable when using an alternate browser.
 
 Read [the development blueprint](docs/DEVELOPMENT_BLUEPRINT.md) for the road map, architecture,
 security boundaries, data model and acceptance gates.
+
+## Phase 2 and 3 preview
+
+Run the companion as above. In Settings enable local AI for this session and enter an installed local Ollama model tag (default qwen2.5:0.5b). Start Ollama on 127.0.0.1 port 11434. If cross-origin access fails, allow only your specific companion origin in Ollama. Use a trusted local model and server. Server data handling is separate from Mochi.
+
+Enter runs commands. Click Ask AI for conversation. Requests include the last four successful AI exchanges at most. Cancel AI discards pending output and resets context. Reset AI context leaves displayed messages intact. Notes are never automatically attached.
+
+Dictate requests confirmation each time and creates an editable draft. Browser recognition may process audio remotely. Cancel mic discards pending recognition. Read reply uses a local English voice, including when the latest response contains notes. Speech features depend on browser and WebView support. Typed commands remain available. Tests use simulated speech and model services. Real hardware testing is pending.

@@ -64,6 +64,7 @@ function fitWindow() {
   })
 }
 function togglePanel(next) {
+  if (panel === "chat") stopVoice()
   panel = panel === next ? null : next
   $('#chat-panel').hidden = panel !== 'chat'
   $('#settings-panel').hidden = panel !== 'settings'
@@ -138,7 +139,7 @@ canvas.onkeydown = e => {
   if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); wave() }
 }
 document.addEventListener('keydown', e => {
-  if (e.key === 'Escape' && panel) togglePanel(panel)
+  if (e.key === "Escape" && panel) togglePanel(panel)
 })
 
 if (native) {
@@ -171,3 +172,103 @@ window.addEventListener('pagehide', e => {
   clearInterval(ticker)
   character?.dispose()
 })
+
+import { conversation } from './dialogue.js'
+const dialogue = conversation()
+const input = $('#chat-input'), feedback = $('#feedback')
+let generation = 0, busy = false
+function resetAI() {
+  generation++
+  dialogue.reset()
+  busy = false
+  $('#ask').textContent = 'Ask AI'
+  feedback.textContent = 'AI context cleared. Visible messages remain.'
+  character?.express('normal', 0)
+}
+$('#forget').onclick = resetAI
+$('#model').onchange = resetAI
+$('#ai').onchange = () => {
+  resetAI()
+  const enabled = $('#ai').checked
+  $('#model-row').hidden = $('#ask').hidden = $('#forget').hidden = !enabled
+  $('#mode-label').textContent = enabled ? 'Local commands + AI' : 'Local companion'
+  feedback.textContent = enabled ? 'Enter runs commands. Ask AI uses Ollama.' : ''
+}
+$('#ask').onclick = async () => {
+  if (busy) return resetAI()
+  const text = input.value.trim(), model = $('#model').value.trim()
+  if (!text || !model) { feedback.textContent = 'Enter a prompt and choose a model in Settings.'; return }
+  const id = ++generation
+  busy = true
+  input.value = ''
+  addMessage('user', text)
+  $('#ask').textContent = 'Cancel AI'
+  feedback.textContent = 'Waiting for Ollama…'
+  character?.express('thinking',45000)
+  try {
+    const reply = await dialogue.ask(text,model)
+    if (id !== generation) return
+    addMessage('assistant',reply)
+    say(reply.length > 100 ? 'Your answer is in the conversation.' : reply,'happy')
+    feedback.textContent = ''
+  } catch {
+    if (id !== generation) return
+    if (!input.value) input.value = text
+    feedback.textContent = 'No reply. Check Ollama, model name and allowed origin.'
+    say('Local commands are still available.','confused')
+  } finally {
+    if (id === generation) { busy = false; $('#ask').textContent = 'Ask AI' }
+  }
+}
+const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition
+const speech = window.speechSynthesis
+let recording, playback, limit
+function stopVoice() {
+  clearTimeout(limit)
+  const previous = recording
+  recording = playback = null
+  previous?.abort()
+  speech?.cancel()
+  $('#dictate').textContent = 'Dictate'
+  $('#read').textContent = 'Read reply'
+  feedback.textContent = ''
+}
+$('#dictate').onclick = () => {
+  if (recording) return stopVoice()
+  if (!Recognition) { feedback.textContent = 'Dictation unavailable here. Type your message.'; return }
+  if (!confirm('Your browser may send audio to its speech service. Dictate one phrase for review?')) return
+  stopVoice()
+  try {
+    const mic = recording = new Recognition()
+    mic.lang = navigator.language || 'en-IN'
+    mic.onresult = e => {
+      if (recording !== mic) return
+      const draft = (input.value + ' ' + e.results[0][0].transcript).trim()
+      stopVoice()
+      input.value = draft.slice(0,500)
+      feedback.textContent = draft.length > 500 ? 'Draft shortened to 500 characters. Review before sending.' : 'Review your draft before sending.'
+      input.focus()
+    }
+    mic.onerror = () => {
+      if (recording === mic) { stopVoice(); feedback.textContent = 'Dictation failed. Check microphone permission or type instead.' }
+    }
+    mic.onend = () => { if (recording === mic) stopVoice() }
+    $('#dictate').textContent = 'Cancel mic'
+    feedback.textContent = 'Listening…'
+    limit = setTimeout(stopVoice,20000)
+    mic.start()
+  } catch { stopVoice(); feedback.textContent = 'Could not start dictation.' }
+}
+$('#read').onclick = () => {
+  if (playback) return stopVoice()
+  stopVoice()
+  const voice = speech?.getVoices().find(v => v.localService && v.lang.startsWith('en'))
+  if (!voice) { feedback.textContent = 'No local English voice available. Try again or read the text.'; return }
+  const utterance = playback = new SpeechSynthesisUtterance([...document.querySelectorAll('.assistant p')].at(-1).textContent)
+  utterance.voice = voice
+  utterance.onend = utterance.onerror = () => { if (playback === utterance) stopVoice() }
+  $('#read').textContent = 'Stop voice'
+  speech.speak(utterance)
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) stopVoice() })
+window.addEventListener('pagehide', () => { stopVoice(); resetAI() })

@@ -62,7 +62,7 @@ export function createLocalAssistant({ storage, now = () => Date.now() } = {}) {
     if (['date', 'today', 'what is the date?', 'what is the date'].includes(command))
       return result(new Date(now()).toLocaleDateString([], { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }) + '.', 'proud')
     if (command === 'help')
-      return result('Try: hi, time, date, focus 25, stop focus, note <text>, notes, or clear notes. I can do these locally; full AI conversation is coming later.', 'curious')
+      return result('Try: hi, time, date, focus 25, stop focus, note <text>, notes, or clear notes. I can do these locally; use Ask AI for optional Ollama chat.', 'curious')
     if (/^focus(?:\s|$)/i.test(raw)) {
       const match = /^focus\s+(\d+)$/i.exec(raw)
       if (!match || Number(match[1]) < 1 || Number(match[1]) > 120)
@@ -91,7 +91,7 @@ export function createLocalAssistant({ storage, now = () => Date.now() } = {}) {
       notes.push(note)
       return result(writeJSON(storage, NOTES_KEY, notes) ? 'Saved your note on this device.' : 'Note added for this session. Local storage is unavailable.', 'happy')
     }
-    return result('I’m in local companion mode, so I don’t have general AI conversation yet. Try help for my available commands.', 'confused')
+    return result('Enter runs local commands. Try help, or enable local AI in Settings and use Ask AI.', 'confused')
   }
   return { handle, tick, remainingSeconds, get notes() { return [...notes] } }
 }

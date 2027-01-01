@@ -68,3 +68,8 @@ h1,h2,p{margin:0}h1{font-size:20px;letter-spacing:-.045em;line-height:1.1}h2{fon
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 @media(max-width:440px){body:not(.native){padding:10px}.companion{padding:13px}.stage{height:205px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important}}
+#model{width:52%;padding:6px;background:#163537;border:1px solid #547a72;border-radius:6px}
+#feedback{color:#b5e8db;font-size:12px}
+#feedback:empty{display:none}
+.native .panel{flex-shrink:0}
+#ask{background:#9bf7d7;color:#112b2b}

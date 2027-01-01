@@ -25,7 +25,7 @@ test('local assistant distinguishes supported commands and unsupported conversat
   assert.match(assistant.handle('time').text, /It’s/)
   assert.match(assistant.handle('date').text, /2027/)
   assert.match(assistant.handle('help').text, /focus 25/)
-  assert.match(assistant.handle('What is gradient descent?').text, /don’t have general AI/)
+  assert.match(assistant.handle('What is gradient descent?').text, /Enter runs local commands/)
 })
 test('focus timer uses wall time and completes once', () => {
   let time = 0

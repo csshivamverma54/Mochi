@@ -37,14 +37,16 @@
       <div class="quick-actions" aria-label="Quick commands">
         <button type="button" data-command="help">Commands</button><button type="button" data-command="notes">Notes</button><button type="button" data-command="time">Time</button>
       </div>
+      <div class="quick-actions"><button id="dictate" type="button">Dictate</button><button id="read" type="button">Read reply</button><button id="ask" type="button" hidden>Ask AI</button><button id="forget" type="button" hidden>Reset AI context</button></div><small id="feedback" role="status"></small>
       <form id="chat-form"><label class="sr-only" for="chat-input">Message Mochi</label><input id="chat-input" autocomplete="off" maxlength="500" placeholder="Message Mochi…"><button class="send-button" type="submit" aria-label="Send message">↑</button></form>
     </section>
     <section id="settings-panel" class="panel" aria-label="Settings" hidden>
       <div class="panel-title"><h2>Settings</h2><button id="settings-hide" class="quiet-button" type="button">Close</button></div>
+      <label class="setting-row">Enable local AI<input type="checkbox" id="ai"></label><label class="setting-row" hidden id="model-row">Ollama model<input id="model" maxlength="100" value="qwen2.5:0.5b"></label><p class="privacy-note">Ask AI sends your prompt and up to four prior AI exchanges to this computer on port 11434. Enter runs local commands.</p>
       <label class="setting-row">Outfit<select id="outfit"></select></label>
       <label class="setting-row">Graphics quality<select id="quality"><option value="0">Battery saver</option><option value="1">Low</option><option value="2">Balanced</option><option value="3">High</option></select></label>
       <label class="setting-row">Character motion<input id="motion" type="checkbox"></label>
-      <p class="privacy-note">Preferences and notes stay on this device. No microphone, screen or cloud access.</p>
+      <p class="privacy-note">Preferences and notes stay on this device. Voice dictation may send audio to your browser’s speech service.</p>
       <p id="settings-status" role="status"></p>
       <a class="viewer-link" href="./index.html" id="viewer-link">Open original character viewer</a>
     </section>
