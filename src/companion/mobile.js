@@ -57,7 +57,7 @@ export function setupMobile({storage,getFacts,addFact}){
       if(!$('chat-panel').hidden)$('chat-hide').click()
       else if(!$('settings-panel').hidden)$('settings-hide').click()
       else App.minimizeApp()
-    }))
+    })).catch(()=>{})
   }
   const transfer=document.createElement('details')
   transfer.id='transfer'

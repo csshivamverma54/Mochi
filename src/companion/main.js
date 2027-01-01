@@ -1,6 +1,6 @@
 import { invoke } from '@tauri-apps/api/core'
 import { suggest, reaction, retrieve } from './context.js'
-let retrieval, voiced = false
+let phoneVoice, retrieval, voiced = false
 import './style.css'
 import { isTauri } from '@tauri-apps/api/core'
 import { getCurrentWindow } from '@tauri-apps/api/window'
@@ -101,6 +101,7 @@ function submit(raw) {
   const short = response.text.length > 104 ? 'I’ve put the details in our conversation.' : response.text
   say(short, response.mood)
   refreshFocus()
+  return response.text
 }
 function syncSettings() {
   $('#outfit').value = prefs.outfit
@@ -252,7 +253,7 @@ $('#ask').onclick = async () => {
     say(reply.length > 100 || mood !== 'happy' ? greeting : reply,mood)
     feedback.textContent = fallback ? 'Embeddings unavailable. Used first four selected facts.' : ''
     $('#interrupt').hidden = true
-    if (aloud && panel === 'chat' && !document.hidden) speak(reply)
+    if (aloud && (panel === 'chat' || phoneVoice) && !document.hidden) speak(reply)
   } catch {
     if (id !== generation) return
     stopVoice()
@@ -269,6 +270,7 @@ const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition
 const speech = window.speechSynthesis
 let recording, playback, limit
 function stopVoice() {
+  phoneVoice?.stop()
   $('#interrupt').hidden = true
   clearTimeout(limit)
   const previous = recording
@@ -325,6 +327,7 @@ $('#read').onclick = () => {
   speak([...document.querySelectorAll('.assistant p')].at(-1).textContent)
 }
 function speak(text) {
+  if(phoneVoice)return phoneVoice.say(text)
   const voice = speech?.getVoices().find(v=>v.localService && v.voiceURI && v.voiceURI === $('#speaker')?.value) || speech?.getVoices().find(v => v.localService && v.lang.startsWith('en'))
   if (!voice) { feedback.textContent = 'No local English voice available. Try again or read the text.'; return }
   const utterance = playback = new SpeechSynthesisUtterance(text)
@@ -446,3 +449,13 @@ setupDesk({storage,invoke:native?invoke:null,openPlan,updatePreferences,assistan
 
 import {setupMobile} from './mobile.js'
 setupMobile({storage,getFacts:()=>{if(!ready)throw Error();return [...facts]},addFact:fact=>changeFact('add',fact)})
+
+import { mobile as onAndroid } from './mobile.js'
+import { setupPhone } from './phone.js'
+if(onAndroid)phoneVoice=setupPhone({
+  portrait:()=>character?.portrait()||'',
+  local:submit,react:m=>character?.express(m),
+  ask:text=>{if(!busy){input.value=text;voiced=true;$('#ask').click();voiced=false}},
+  cancel:()=>{if(busy)resetAI(true);stopVoice()},
+  busy:()=>busy
+})

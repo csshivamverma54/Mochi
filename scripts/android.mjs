@@ -17,3 +17,19 @@ for(const dir of readdirSync(root+'res')){
   if(dir.startsWith('drawable')&&existsSync(path+'splash.png'))copyFileSync('src-tauri/icons/icon.png',path+'splash.png')
 }
 cap('sync')
+const java=root+'java/codes/nexoraai/mochi/'
+for(const file of readdirSync('native-phone'))copyFileSync('native-phone/'+file,java+file)
+const xml=readFileSync(manifest,'utf8')
+if(!xml.includes('FloatService'))writeFileSync(manifest,xml.replace('<application',`
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE"/>
+    <queries>
+      <intent><action android:name="android.intent.action.TTS_SERVICE"/></intent>
+      <intent><action android:name="android.speech.action.RECOGNIZE_SPEECH"/></intent>
+    </queries>
+    <application`).replace('</application>',`
+        <service android:name=".FloatService" android:exported="false" android:stopWithTask="false" android:foregroundServiceType="specialUse">
+          <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="User started draggable companion visible over other apps with a stop button"/>
+        </service>
+    </application>`))

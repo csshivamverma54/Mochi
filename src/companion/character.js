@@ -100,7 +100,16 @@ export function mountCharacter(canvas, initial, onState = () => {}, onFailure = 
   canvas.addEventListener('webglcontextrestored', contextRestored)
   resize()
   sync()
-  return { setPreferences, express, dispose() {
+  function portrait(){
+    if(lost||disposed||!canvas.width||!canvas.height)return ''
+    render(performance.now(),true)
+    const frame=document.createElement('canvas')
+    frame.width=frame.height=256
+    const n=Math.min(canvas.width,canvas.height)
+    frame.getContext('2d').drawImage(canvas,(canvas.width-n)/2,(canvas.height-n)/2,n,n,0,0,256,256)
+    return frame.toDataURL('image/png').split(',')[1]
+  }
+  return { setPreferences, express, portrait, dispose() {
     disposed = true
     cancelAnimationFrame(frameId)
     observer.disconnect()
