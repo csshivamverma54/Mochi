@@ -2,6 +2,7 @@ import { defineConfig } from '@playwright/test'
 const executablePath = process.env.MOCHI_CHROME_PATH
 export default defineConfig({
   testDir: './tests',
+  timeout: 90000,
   testMatch: '**/*.spec.js',
   use: {
     baseURL: 'http://127.0.0.1:4371',

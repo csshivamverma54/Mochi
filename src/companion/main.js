@@ -433,3 +433,6 @@ setupReview(storage, () => {
   stopVoice()
   if (busy) resetAI(true)
 }, mood => character?.express(mood))
+
+import { setupActions } from './actions.js'
+setupActions(native ? invoke : null,storage,()=>{stopVoice();if(busy)resetAI(true)})

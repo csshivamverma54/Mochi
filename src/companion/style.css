@@ -88,3 +88,14 @@ details button,#fact{background:#203b3c;border:1px solid #52736c;border-radius:8
 #review pre{white-space:pre-wrap;overflow-wrap:anywhere;margin:0;font:14px/1.55 Space,system-ui}
 #review output{color:#a6e6d4}
 #review summary{margin-bottom:8px}
+#actions{width:min(480px,96vw);max-height:94dvh;overflow:auto;overflow-wrap:anywhere;background:#102b30;color:#e0f4ed;border:1px solid #55837a;border-radius:18px;padding:16px;font-size:13px}
+#actions::backdrop{background:#071319e0}
+#actions header,#actions section:not([hidden]){display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:space-between}
+#actions label:not([hidden]){display:grid;gap:5px;margin-block:12px}
+#actions :is(input,select,textarea,button){font:inherit;min-width:0;max-width:100%;color:inherit;background:#1d4043;border:1px solid #527773;border-radius:9px;padding:8px}
+#actions :is(pre,textarea){white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.5 monospace;background:#0b2025;max-height:35vh;overflow:auto}
+#actions :is(p,output,small){display:block;color:#b1d9d2;margin:10px 0}
+#actions :is(#run,#allow){background:#9bf7d7;color:#112b30}
+#actions #approval{padding:10px;background:#21433e;border-radius:12px;margin-top:10px}
+#actions #approval pre{width:100%;padding:6px}
+#actions li{margin-bottom:6px}
