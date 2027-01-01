@@ -33,3 +33,12 @@ if(!xml.includes('FloatService'))writeFileSync(manifest,xml.replace('<applicatio
           <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="User started draggable companion visible over other apps with a stop button"/>
         </service>
     </application>`))
+const current=readFileSync(manifest,'utf8')
+if(!current.includes('.CommandActivity'))writeFileSync(manifest,current
+  .replace('<queries>',`<uses-permission android:name="android.permission.RECORD_AUDIO"/>
+    <queries>
+      <intent><action android:name="android.speech.RecognitionService"/></intent>`)
+  .replace('<service android:name=".FloatService"',`<activity android:name=".CommandActivity" android:exported="false"
+            android:excludeFromRecents="true" android:taskAffinity="codes.nexoraai.mochi.commands"
+            android:theme="@android:style/Theme.Material.Light.Dialog.NoActionBar"/>
+        <service android:name=".FloatService"`))

@@ -53,20 +53,18 @@ public class PhonePlugin extends Plugin {
     }
     @PluginMethod public void stopSpeech(PluginCall call){if(engine!=null)engine.stop();call.resolve();}
     @PluginMethod public void listen(PluginCall call){
-        Intent intent=new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
-        intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
-        intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE,call.getString("language","en-IN"));
-        intent.putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE,true);
-        intent.putExtra(RecognizerIntent.EXTRA_PROMPT,"Talk to Mochi");
-        try{startActivityForResult(call,intent,"heard");}
-        catch(Exception ex){call.reject("No Android speech recognizer available. Try keyboard dictation.");}
+        Intent intent=new Intent(getActivity(),CommandActivity.class);
+        intent.putExtra("language",call.getString("language","en-IN"));
+        startActivityForResult(call,intent,"heard");
     }
     @ActivityCallback private void heard(PluginCall call,ActivityResult result){
         if(call==null)return;
         Intent data=result.getData();
-        ArrayList<String> words=data==null?null:data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);
-        if(result.getResultCode()!=Activity.RESULT_OK||words==null||words.isEmpty()){call.reject("Listening cancelled.");return;}
-        call.resolve(new JSObject().put("text",words.get(0)));
+        if(result.getResultCode()!=Activity.RESULT_OK||data==null){call.reject("Listening cancelled.");return;}
+        call.resolve(new JSObject().put("text",data.getStringExtra("text")));
+    }
+    @PluginMethod public void takeCommand(PluginCall call){
+        call.resolve(new JSObject().put("text",CommandActivity.pending.getAndSet("")));
     }
     @PluginMethod public void status(PluginCall call){
         JSObject state=new JSObject();
@@ -87,6 +85,7 @@ public class PhonePlugin extends Plugin {
         try{
             String image=call.getString("image","");
             if(image.length()<400000)intent.putExtra("image",image);
+            intent.putExtra("language",call.getString("language","en-IN"));
             intent.putExtra("motion",call.getBoolean("motion",true).booleanValue());
             if(Build.VERSION.SDK_INT>=26)getContext().startForegroundService(intent);
             else getContext().startService(intent);

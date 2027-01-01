@@ -79,7 +79,7 @@ function togglePanel(next) {
     $('#chat-input').focus()
     $('#messages').scrollTop = $('#messages').scrollHeight
   } else if (panel === 'settings') {
-    $('#outfit').focus()
+    if(document.body.classList.contains('sky')){ $('#settings-panel').scrollTop=0; $('#settings-hide').focus({preventScroll:true}) }else $('#outfit').focus()
   }
 }
 function refreshFocus() {

@@ -19,7 +19,7 @@ export function setupPhone({portrait,local,react,ask,cancel,busy}){
     <div id="voice-home"><button id="listen" aria-label="Talk to Mochi">${icon('mic')}</button><span id="voice-state" role="status">Tap to talk</span></div>
     <nav id="dock" aria-label="Shortcuts"></nav>`)
   document.body.insertAdjacentHTML('beforeend',`
-    <dialog id="float-panel"><h2>Float over other apps</h2><p>Allow Mochi to display over other apps, then tap Start. Press Home to keep the companion with you.</p><p>Drag to move it. Tap to return, or use × to stop. The microphone stays off while floating.</p><output id="float-status"></output><button id="floating">Start</button><button id="close-float">Close</button></dialog>`)
+    <dialog id="float-panel"><h2>Float over other apps</h2><p>Allow Mochi to display over other apps, then tap Start. Press Home to keep the companion with you.</p><p>Drag to move it. Tap for commands, or use × to stop. Listening starts only when you choose Talk.</p><output id="float-status"></output><button id="floating">Start</button><button id="close-float">Close</button></dialog>`)
   for(const [id,name,label] of [['chat-toggle','chat','Chat'],['desk-open','tasks','Tasks'],['focus-start','timer','Focus'],['float-open','float','Float']]){
     const button=$(id)||document.createElement('button')
     button.id=id;button.innerHTML=icon(name)+label;$('dock').append(button)
@@ -29,6 +29,32 @@ export function setupPhone({portrait,local,react,ask,cancel,busy}){
   $('speaker').parentElement.hidden=true
   $('language').value=localStorage.getItem('voice.lang')||'en-IN'
   $('language').onchange=()=>localStorage.setItem('voice.lang',$('language').value)
+  const settings=$('settings-panel')
+  const group=(name,symbol,...items)=>{
+    const card=document.createElement('section')
+    card.className='preference'
+    card.innerHTML='<h3>'+icon(symbol)+name+'</h3>'
+    card.append(...items)
+    settings.append(card)
+  }
+  const row=id=>$(id).closest('label')
+  const test=document.createElement('button')
+  test.textContent='Try mic'
+  test.onclick=()=>listen('local')
+  const controls=document.createElement('div')
+  controls.className='voice-actions'
+  controls.append(test,$('test-voice'))
+  const info=$('motion').parentElement.nextElementSibling
+  info.textContent='Android may process speech online. Try “time” or “note buy milk”.'
+  const server=settings.querySelector('input[type=url]')
+  const advanced=document.createElement('details')
+  advanced.innerHTML='<summary>AI server</summary>'
+  advanced.append(server,$('model-row'),$('model-row').nextElementSibling||document.createTextNode(''))
+  group('Voice','mic',row('language'),controls,$('voice-note'),info)
+  group('My Mochi','gear',row('outfit'),row('quality'),row('motion'))
+  group('Conversation','chat',row('tone'),row('ai'),advanced,$('semantic').closest('details'))
+  group('My data','tasks',$('transfer'))
+  settings.append($('settings-status'))
   let speaking='',listening=false
   function report(text){
     $('voice-state').textContent=text
@@ -76,7 +102,7 @@ export function setupPhone({portrait,local,react,ask,cancel,busy}){
       if(phrase.length>500){report('Please use a shorter phrase.');return}
       if(mode==='draft'){$('chat-input').value=phrase;report('Review before sending.');return}
       if(mode==='ai'&&$('ai').checked){ask(phrase);return}
-      const command=phrase.replace(/[.?!]$/,'').replace(/^focus (\d+) minutes?$/i,'focus $1')
+      const command=phrase.replace(/[.?!]$/,'').trim().replace(/^focus (\d+) minutes?$/i,'focus $1')
       if(/^clear notes$/i.test(command)&&!confirm('Clear all notes?'))return idle()
       const reply=local(command)
       if(reply)await say(reply)
@@ -102,11 +128,26 @@ export function setupPhone({portrait,local,react,ask,cancel,busy}){
     try{
       const state=await bridge.status()
       if(!state.allowed&&!state.active){await bridge.permission();return}
-      await bridge.floating({on:!state.active,image:state.active?'':portrait(),motion:$('motion').checked})
+      await bridge.floating({on:!state.active,image:state.active?'':portrait(),language:$('language').value,motion:$('motion').checked})
       $('float-status').textContent=state.active?'Stopping…':'Starting…'
       setTimeout(refresh,800)
     }catch(e){$('float-status').textContent=e.message}
   }
   document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();else if(panel.open)refresh()})
+  async function receive(){
+    if(document.hidden)return
+    const {text}=await bridge.takeCommand().catch(()=>({}))
+    if(!text)return
+    if(panel.open)panel.close()
+    if(!$('settings-panel').hidden)$('settings-hide').click()
+    if($('chat-panel').hidden)$('chat-toggle').click()
+    $('chat-input').blur()
+    const command=text.trim().replace(/[.?!]$/,'').trim().replace(/^focus (\d+) minutes?$/i,'focus $1')
+    if(/^clear notes$/i.test(command)&&!confirm('Clear all notes?'))return
+    local(command)
+  }
+  document.addEventListener('visibilitychange',receive)
+  window.addEventListener('focus',receive)
+  receive()
   return {say,stop}
 }

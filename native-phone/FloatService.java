@@ -54,7 +54,10 @@ public class FloatService extends Service {
             params=new WindowManager.LayoutParams(dp(98),dp(98),Build.VERSION.SDK_INT>=26?WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY:WindowManager.LayoutParams.TYPE_PHONE,
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE|WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,PixelFormat.TRANSLUCENT);
             params.gravity=Gravity.TOP|Gravity.LEFT;params.x=dp(12);params.y=dp(160);
-            face.setContentDescription("Open Mochi");face.setOnClickListener(v->{startActivity(launch());stopSelf();});
+            face.setContentDescription("Give Mochi a command");
+            face.setOnClickListener(v->startActivity(new Intent(this,CommandActivity.class)
+                .putExtra("floating",true).putExtra("language",intent.getStringExtra("language"))
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_SINGLE_TOP)));
             face.setOnTouchListener(new View.OnTouchListener(){
                 float startX,startY;int px,py;boolean moved;
                 public boolean onTouch(View v,MotionEvent e){

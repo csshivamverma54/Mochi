@@ -158,4 +158,4 @@ Rebuild from a clean checkout with npm ci, npm run android:prepare, then run bas
 
 Tap the microphone and try “note buy milk” or “focus 10 minutes”. Android handles recognition and may use the network. Local commands use English. Settings → Speech language → Test voice uses an installed offline Android voice. Chat → Dictate creates a draft. Speak to AI requires the optional configured model and confirms each turn.
 
-Choose Float → Allow overlay, grant Display over other apps for Mochi, return and tap Start. Press Home or dismiss the task. Drag Mochi, tap to reopen, or tap × to stop. The foreground service shows a moving portrait and does not record audio. Force-stop, reboot or system power management can end the service. Start it again manually.
+Choose Float → Allow overlay, grant Display over other apps for Mochi, return and tap Start. Press Home or dismiss the task. Drag Mochi, tap for quick voice or typed commands, or tap × to stop. The foreground service shows a moving portrait and does not record audio. Force-stop, reboot or system power management can end the service. Start it again manually.

@@ -39,3 +39,25 @@
 .sky[data-theme=Contrast] #land{display:none}
 .sky[data-theme=Plum] #companion{background:linear-gradient(#d2b0ec,#ffe0dd)}
 body.phone.sky{padding:0}
+.sky #companion #settings-panel{background:linear-gradient(145deg,#dedaff,#f9e9f6 58%,#fff2e7);color:#282345;border:none;gap:14px;padding:0 16px 26px;color-scheme:light}
+.sky #settings-panel>*{flex-shrink:0}
+.sky #settings-panel .panel-title{top:0;padding:18px 0 10px;background:#e6e0fcf5;backdrop-filter:blur(14px)}
+.sky #settings-panel h2{font-size:27px;color:inherit}
+.sky #settings-panel .preference{background:#ffffffed;border-radius:24px;padding:16px;box-shadow:0 7px 22px #5549810a}
+.sky #settings-panel h3{display:flex;gap:9px;align-items:center;margin:0 0 6px;font-size:17px;color:#534398}
+.sky #settings-panel .setting-row{font-size:14px;border-color:#ebe7fa;padding:9px 0}
+.sky #settings-panel :is(select,input:not([type=checkbox]),textarea){background:#f2effc;color:#332b57;border:1px solid #e4dff6;border-radius:13px;font-size:14px;padding:9px;min-width:0;max-width:100%}
+.sky #settings-panel select{max-width:54%}
+.sky #settings-panel input[type=checkbox]{appearance:none;flex:none;width:46px;height:27px;border-radius:20px;background:#d1cde2;position:relative}
+.sky #settings-panel input[type=checkbox]:before{content:'';position:absolute;left:4px;top:4px;border-radius:50%;background:white;width:19px;height:19px}
+.sky #settings-panel input:checked{background:#6855c6}
+.sky #settings-panel input:checked:before{left:23px}
+.sky #settings-panel .voice-actions{display:flex;gap:9px;margin:10px 0}
+.sky #settings-panel button{flex:1;border:0;border-radius:15px;background:#ede9fc;color:#473981;padding:10px;font-size:14px}
+.sky #settings-panel .panel-title button{flex:none;background:white;padding-inline:17px}
+.sky #settings-panel .voice-actions button:first-child{background:#332b58;color:white}
+.sky #settings-panel :is(p,small,output){color:#615979;font-size:13px;line-height:1.45;display:block}
+.sky #settings-panel :is(p,small):empty{display:none}
+.sky #settings-panel summary{color:#51458c;padding:13px 0;font-size:15px}
+.sky #settings-panel details>*:not(summary){margin-bottom:8px}
+.sky #settings-panel input[type=url]{width:100%}

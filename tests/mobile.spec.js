@@ -26,9 +26,10 @@ test('Android mic reads a command reply and Float starts after permission',async
     window.androidBridge={postMessage:()=>{}}
     window.calls=[]
     window.Capacitor={
-      PluginHeaders:[{name:'MochiPhone',methods:['listen','speak','stopSpeech','floating','status'].map(name=>({name,rtype:'promise'}))}],
+      PluginHeaders:[{name:'MochiPhone',methods:['takeCommand','listen','speak','stopSpeech','floating','status'].map(name=>({name,rtype:'promise'}))}],
       nativePromise:async(plugin,method,args)=>{
         window.calls.push([method,args])
+        if(method==='takeCommand')return {text:window.pending||''}
         if(method==='listen')return {text:'Note buy milk.'}
         if(method==='status')return {allowed:true,active:false}
       }
@@ -43,4 +44,24 @@ test('Android mic reads a command reply and Float starts after permission',async
   await expect(page.locator('#float-status')).toHaveText('Permission granted')
   await page.click('#floating')
   expect(await page.evaluate(()=>window.calls.find(([m])=>m==='floating')[1].on)).toBe(true)
+})
+
+test('floating command opens chat and saves once',async({page})=>{
+  await page.addInitScript(()=>{
+    window.androidBridge={postMessage:()=>{}}
+    let pending='Note call home'
+    window.Capacitor={
+      PluginHeaders:[{name:'MochiPhone',methods:[{name:'takeCommand',rtype:'promise'}]}],
+      nativePromise:async()=>{
+        const text=pending
+        pending=''
+        return {text}
+      }
+    }
+    HTMLCanvasElement.prototype.getContext=()=>null
+  })
+  await page.goto('/companion.html')
+  await expect(page.locator('#messages')).toContainText('Saved your note')
+  await page.evaluate(()=>window.dispatchEvent(new Event('focus')))
+  await expect(page.getByText('Note call home',{exact:true})).toHaveCount(1)
 })
