@@ -17,6 +17,8 @@
   },
   "dependencies": {
     "@tauri-apps/api": "^2.13.0",
+    "fflate": "^0.8.4",
+    "pdfjs-dist": "^6.5.438",
     "three": "0.187.0"
   },
   "devDependencies": {

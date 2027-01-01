@@ -30,6 +30,7 @@
       <button id="focus-start" class="secondary-button" type="button">Focus 25</button>
     </nav>
     <section id="chat-panel" class="panel" aria-label="Conversation" hidden>
+      <button class="secondary-button" id="review-open">Review screen, code or document</button>
       <div class="panel-title"><h2>Conversation</h2><button id="chat-hide" class="quiet-button" type="button">Close</button></div>
       <div id="messages" class="messages" role="log" aria-label="Messages" aria-live="polite">
         <div class="message assistant"><span>Mochi</span><p>Hi! I can keep notes, tell the time and help you focus. Type help to see all local commands.</p></div>
@@ -60,6 +61,7 @@
       <a class="viewer-link" href="./index.html" id="viewer-link">Open original character viewer</a>
     </section>
   </main>
+    <dialog id="review" aria-labelledby="review-heading"></dialog>
   <script type="module" src="/src/companion/main.js"></script>
 </body>
 </html>

@@ -103,3 +103,15 @@ Desktop builds migrate the existing WebView facts once into memory.sqlite3 under
 For semantic recall install all-minilm in local Ollama, check facts and turn on Semantic recall. The prompt and all checked facts go to the local embedding endpoint. Cosine similarity ranks up to four matches for chat, including eligible name and preference entries. If unavailable, the first four checked facts are used. Earlier AI exchanges may still reference previous results until context is reset. Context changes clear conversation history. English keyword rules select expressive reactions.
 
 Speak to AI confirms one spoken turn, sends recognized speech automatically and plays the completed reply with a local English voice. Interrupt cancels capture, generation or playback. Use Speak to AI again to take the next turn. Dictate remains review-first. Speech recognition availability and remote processing depend on the host. No background listening.
+
+## Phase 5 — screen and document review
+
+Enable local AI in Settings. Open Talk to Mochi → Review screen, code or document. Choose Capture once (when supported), paste an image, open a file or paste selected text. Screen capture requests a window, tab or display through the host picker and stops after one frame. If the desktop WebView lacks a picker, paste a screenshot or open a saved image.
+
+Review the exact excerpt and image. Redact selected text replaces only text. Crop or mask screenshots before importing them. Removing the source clears both. PNG, JPEG and WebP are re-encoded to JPEG at up to 1600 pixels on the longest edge. Select an installed vision-capable Ollama model for images. A text-only model can review pasted code, errors and document text.
+
+File limit is 5 MiB. The editable preview includes up to 12,000 characters of UTF-8 text, text from the first 20 PDF pages or DOCX body paragraphs. Scans, complex layouts, encrypted files and embedded media may need screenshots. Extraction is local. Check the preview for missing content.
+
+Save project notes explicitly (2,000 characters per project, plaintext localStorage in this profile). Loading a project clears current materials. Check Include project notes to attach only the displayed notes for this request. Project names stay local. Close & clear discards the draft and response. Saved project notes remain until deleted.
+
+Each confirmed review sends a fresh request to the loopback Ollama endpoint with the chosen model, task, style, question and reviewed content. Regular conversations, memory retrieval and voice playback are separate. Use a trusted local model, as provider logging and remote routing are outside Mochi’s control. Review never executes code or applies fixes.

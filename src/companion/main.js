@@ -427,3 +427,9 @@ try {
   if ([...$('#tone').options].some(o => o.value === tone)) $('#tone').value = tone
 } catch {}
 initializeMemory()
+
+import { setupReview } from './review.js'
+setupReview(storage, () => {
+  stopVoice()
+  if (busy) resetAI(true)
+}, mood => character?.express(mood))
