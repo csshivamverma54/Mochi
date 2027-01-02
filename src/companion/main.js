@@ -131,13 +131,15 @@ $('#chat-toggle').onclick = () => togglePanel('chat')
 $('#chat-hide').onclick = () => { togglePanel('chat'); $('#chat-toggle').focus() }
 $('#settings-toggle').onclick = () => togglePanel('settings')
 $('#settings-hide').onclick = () => { togglePanel('settings'); $('#settings-toggle').focus() }
-$('#chat-form').onsubmit = e => {
+$('#chat-form').onsubmit = async e => {
   e.preventDefault()
   const input = $('#chat-input')
   if (!input.value.trim()) return
   if(phoneVoice?.pending())return
   if(phoneVoice?.device(input.value.trim()))return
-  if(submit(input.value,true)===false)return
+  const draft=input.value
+  if(phoneVoice&&await phoneVoice.byName(draft.trim()))return
+  if(input.value!==draft||submit(draft,true)===false)return
   input.value = ''
   input.focus()
 }

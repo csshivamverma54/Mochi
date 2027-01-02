@@ -32,6 +32,22 @@ public class CommandActivity extends Activity implements RecognitionListener {
     }
     private void addOperator(LinearLayout box){
         operator=new Operator(this,status);
+        LinearLayout access=row(box);
+        button(access,"Use app",v->{
+            halt();
+            try{
+                String pkg=ScreenAgent.candidate();
+                new android.app.AlertDialog.Builder(this).setTitle("Control this app?")
+                    .setMessage(pkg+"\n\nMochi can read visible labels and operate controls until this panel closes. Avoid sensitive screens. Screen data stays local.")
+                    .setPositiveButton("Use app",(d,i)->{
+                        try{
+                            if(!pkg.equals(ScreenAgent.candidate()))throw new IllegalStateException("App changed.");
+                            ScreenAgent.granted=pkg;status.setText("Ready. Try show buttons or click Search.");
+                        }catch(RuntimeException e){status.setText(e.getMessage());}
+                    }).setNegativeButton("Cancel",null).show();
+            }catch(RuntimeException ex){status.setText(ex.getMessage());}
+        });
+        button(access,"Buttons",v->{halt();operator.start("show buttons");});
         LinearLayout line=row(box);
         button(line,"Read",v->{halt();operator.start("read screen");});
         button(line,"Demo",v->{halt();operator.start(Plan.DEMO);});
@@ -139,7 +155,7 @@ public class CommandActivity extends Activity implements RecognitionListener {
         TextView title=new TextView(this);title.setText("Mochi");title.setTextSize(23);title.setTextColor(0xff282344);box.addView(title);
         status=new TextView(this);status.setTextSize(15);status.setTextColor(0xff50456d);
         status.setPadding(0,dp(10),0,dp(10));status.setMaxLines(7);status.setMovementMethod(new android.text.method.ScrollingMovementMethod());box.addView(status);
-        status.setText("Try “open YouTube”, “battery level” or “time”. Notes and focus timers open Mochi. Android may process speech online.");
+        status.setText("Say an app name, “show buttons” or “click Search”. Android may process speech online.");
         input=new EditText(this);input.setSingleLine();input.setHint("Speak or type a command");
         input.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(500)});
         input.setOnEditorActionListener((v,id,e)->{runCommand();return true;});box.addView(input);
@@ -172,6 +188,11 @@ public class CommandActivity extends Activity implements RecognitionListener {
         String query=WebTask.query(text);
         if(query!=null){halt();BrowserActivity.open(this,query);finish();return;}
         if(Plan.matches(text)){halt();operator.start(text);return;}
+        if(!DeviceActions.supports(text)&&text.length()<=80&&!DeviceActions.find(this,text,false).isEmpty()){
+            halt();
+            DeviceActions.execute(this,"open "+text,reply->{status.setText(reply);input.setText("");});
+            return;
+        }
         if(DeviceActions.supports(text)){
             halt();
             DeviceActions.execute(this,text,reply->{status.setText(reply);input.setText("");});
@@ -225,7 +246,7 @@ public class CommandActivity extends Activity implements RecognitionListener {
         listening=false;mic.setText("Talk");
         if(recognizer!=null){recognizer.destroy();recognizer=null;}
     }
-    @Override protected void onStop(){halt();super.onStop();}
+    @Override protected void onStop(){if(floating)ScreenAgent.granted=null;halt();super.onStop();}
     private void received(ArrayList<String> words){
         stopMic();
         if(words==null||words.isEmpty()){status.setText("Please try again.");return;}

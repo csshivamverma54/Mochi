@@ -48,7 +48,7 @@ final class Operator {
             String site=origin==null?pkg:origin;
             if(replay&&!site.equals(prefs.getString("app","")))throw new IllegalStateException("Open the app used to save this routine.");
             new AlertDialog.Builder(activity).setTitle("Review screen actions")
-              .setMessage(site+"\n\n"+android.text.TextUtils.join("\n",steps)+"\n\nTyping replaces the single editable field. Stop if the screen changes unexpectedly.")
+              .setMessage(site+"\n\n"+android.text.TextUtils.join("\n",steps)+"\n\nTyping replaces the focused or only editable field. Stop if the screen changes unexpectedly.")
               .setPositiveButton("Run",(d,i)->{running=true;handler.postDelayed(()->step(0),400);})
               .setNegativeButton("Cancel",(d,i)->status.setText("Cancelled.")).show();
         }catch(RuntimeException e){status.setText(e.getMessage());}
@@ -64,6 +64,7 @@ final class Operator {
         status.setText((index+1)+" / "+steps.length+"  "+s);
         try{
             ScreenAgent.ViewState view=fresh();
+            if(lower.equals("show buttons")){advance(view.buttons());return;}
             if(lower.equals("read screen")){advance(view.read());return;}
             if(lower.startsWith("expect ")){
                 for(String label:view.labels)if(label.equalsIgnoreCase(s.substring(7))){advance("Verified "+label);return;}

@@ -154,7 +154,7 @@ export function setupPhone({message,portrait,local,react,ask,cancel,busy}){
   group('My Mochi','gear',row('outfit'),row('quality'),row('motion'))
   group('Conversation','chat',row('tone'),row('ai'),advanced,$('semantic').closest('details'))
   const deviceHelp=document.createElement('div')
-  deviceHelp.innerHTML=`<p>Tap to run a local control. You can also speak or type these commands in Chat or Float.</p>
+  deviceHelp.innerHTML=`<p>Say or type an installed app name to open it. Use Float for controls inside the app.</p>
     <div id="phone-controls"></div><output id="device-result" role="status"></output>
     <details><summary>More voice commands</summary><p>Open YouTube · Go home · Pause music · Previous track · Next track · Set volume to 40% · Open Bluetooth settings · Open display settings · Open sound settings · Timer for 10 minutes · Alarm at 7:30 am · Search Maps for Borivali · Search YouTube for Python</p>
     <p>Undo restores the last media volume change if the volume is unchanged. Searches open an external app after confirmation.</p></details>`
@@ -168,7 +168,7 @@ export function setupPhone({message,portrait,local,react,ask,cancel,busy}){
   const screen=document.createElement('div')
   screen.innerHTML=`<p>Float can read visible labels and interact with supported screens. Android Accessibility grants broad access. Enable Mochi screen controls only if you want this. Screen text stays local.</p>
     <div class="voice-actions"><button id="screen-settings">Accessibility</button><button id="practice">Practice</button></div>
-    <p>Start Float first. Open Practice and tap floating Mochi → Demo. In YouTube, Wikipedia or supported calculators try Read, “scroll down” or “tap Search then type Python”.</p>
+    <p>Start Float first. Open Practice and tap floating Mochi → Demo. In a launchable app, tap Use app in Float, then try “show buttons”, “scroll down” or “click Search then type Python”.</p>
     <p>Save steps keeps one local routine without typed text. Replay asks before running. Stop cancels pending steps.</p><output id="practice-status"></output>`
   group('Screen controls','gear',screen)
   $('screen-settings').onclick=()=>device('Open accessibility settings',false,true)
@@ -185,6 +185,15 @@ export function setupPhone({message,portrait,local,react,ask,cancel,busy}){
     bridge.browse({query}).catch(()=>report('Unable to open Mochi Browser.'))
   }
   web.onclick=()=>browse($('chat-input').value.trim())
+  async function byName(text,aloud=false){
+    if(!text||text.length>80||/^(note|notes|focus|help|time|date|clear notes|stop focus)( |$)/i.test(text))return false
+    deviceBusy=true
+    let found=false
+    try{found=(await bridge.appMatch({name:text})).found}catch{}finally{deviceBusy=false}
+    if(!found)return false
+    if(!aloud&&$('chat-input').value.trim()!==text)return true
+    return device('open '+text,aloud)
+  }
   let deviceBusy=false
   function device(text,aloud=false,shortcut=false){
     const webRequest=text.match(/^(?:browse|research online|search (?:the )?web for|open browser to|open(?= +https:\/\/)) +(.+)$/i)
@@ -193,7 +202,7 @@ export function setupPhone({message,portrait,local,react,ask,cancel,busy}){
       if(!shortcut)$('chat-input').value=''
       return true
     }
-    if(/^(read screen|scroll up|scroll down|tap|type|expect|run routine|screen help)( |$)/i.test(text)){
+    if(/^(read screen|scroll up|scroll down|show buttons|click|press|tap|type|expect|run routine|screen help)( |$)/i.test(text)){
       const tip='Use the floating Mochi panel above the target app for screen commands.'
       message('assistant',tip);report(tip);return true
     }
@@ -263,7 +272,7 @@ export function setupPhone({message,portrait,local,react,ask,cancel,busy}){
       if(mode==='ai'&&$('ai').checked){ask(phrase);return}
       const command=phrase.replace(/[.?!]$/,'').trim().replace(/^focus (\d+) minutes?$/i,'focus $1')
       if(/^clear notes$/i.test(command)&&!confirm('Clear all notes?'))return idle()
-      if(device(command,true))return
+      if(device(command,true)||await byName(command,true))return
       const reply=local(command)
       if(reply)await say(reply)
     }catch(e){idle();report(e.message)}
@@ -309,5 +318,5 @@ export function setupPhone({message,portrait,local,react,ask,cancel,busy}){
   document.addEventListener('visibilitychange',receive)
   window.addEventListener('focus',receive)
   receive()
-  return {say,stop,route,hint,device,pending:()=>!!current||deviceBusy}
+  return {say,stop,route,hint,device,byName,pending:()=>!!current||deviceBusy}
 }

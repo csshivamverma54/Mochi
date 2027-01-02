@@ -22,6 +22,11 @@ public class PhonePlugin extends Plugin {
         getActivity().runOnUiThread(()->{BrowserActivity.open(getActivity(),query);call.resolve();});
     }
     @PluginMethod public void practice(PluginCall call){getActivity().runOnUiThread(()->{getActivity().startActivity(new Intent(getActivity(),Practice.class));call.resolve();});}
+    @PluginMethod public void appMatch(PluginCall call){
+        String name=call.getString("name","").trim();
+        boolean found=!name.isEmpty()&&name.length()<=80&&!DeviceActions.find(getActivity(),name,false).isEmpty();
+        call.resolve(new JSObject().put("found",found));
+    }
     @PluginMethod public void deviceCommand(PluginCall call){
         String text=call.getString("text","");
         DeviceActions.execute(getActivity(),text,reply->call.resolve(new JSObject().put("text",reply)));

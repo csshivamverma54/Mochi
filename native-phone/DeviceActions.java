@@ -21,6 +21,23 @@ import java.util.Map;
 final class DeviceActions {
     interface Result { void done(String message); }
 
+    static Map<String,String> find(Activity activity,String name,boolean partialAllowed){
+            String target=AppNames.key(name);
+            PackageManager pm = activity.getPackageManager();
+            Intent discover = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER);
+            Map<String, String> exact = new LinkedHashMap<>();
+            Map<String, String> partial = new LinkedHashMap<>();
+            for (ResolveInfo info : pm.queryIntentActivities(discover, 0)) {
+                String pkg = info.activityInfo.packageName;
+                if (pkg.equals(activity.getPackageName())) continue;
+                String label = info.loadLabel(pm).toString();
+                String lower = AppNames.key(label);
+                if (lower.equals(target)) exact.put(pkg, label);
+                else if (partialAllowed && target.length()>=2 && lower.contains(target)) partial.put(pkg, label);
+            }
+            return exact.isEmpty()?partial:exact;
+    }
+
     static boolean supports(String input) {
         String text = normalize(input);
         return !DeviceRules.kind(text).isEmpty();
@@ -138,25 +155,25 @@ final class DeviceActions {
                 return;
             }
             String target = text.substring(text.indexOf(' ') + 1);
-            PackageManager pm = activity.getPackageManager();
-            Intent discover = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER);
-            Map<String, String> exact = new LinkedHashMap<>();
-            Map<String, String> partial = new LinkedHashMap<>();
-            for (ResolveInfo info : pm.queryIntentActivities(discover, 0)) {
-                String pkg = info.activityInfo.packageName;
-                if (pkg.equals(activity.getPackageName())) continue;
-                String label = info.loadLabel(pm).toString();
-                String lower = label.toLowerCase(Locale.ROOT);
-                if (lower.equals(target)) exact.put(pkg, label);
-                else if (lower.contains(target)) partial.put(pkg, label);
-            }
-            Map<String, String> matches = exact.isEmpty() ? partial : exact;
-            if (matches.size() != 1) {
-                result.done(matches.isEmpty() ? "I couldn't find an installed app with that name." : "More than one app matches. Use the full app name.");
+            PackageManager pm=activity.getPackageManager();
+            Map<String,String> matches=find(activity,target,true);
+            if(matches.isEmpty()){result.done("No matching launchable app. Try its full name.");return;}
+            if(matches.size()>1){
+                String[] packages=matches.keySet().toArray(new String[0]);
+                String[] choices=new String[packages.length];
+                for(int i=0;i<packages.length;i++)choices[i]=matches.get(packages[i])+" ("+packages[i]+")";
+                new AlertDialog.Builder(activity).setTitle("Which app?")
+                    .setItems(choices,(d,i)->launch(activity,packages[i],matches.get(packages[i]),result))
+                    .setNegativeButton("Cancel",(d,i)->result.done("Cancelled."))
+                    .setOnCancelListener(d->result.done("Cancelled.")).show();
                 return;
             }
-            String pkg = matches.keySet().iterator().next();
-            String label = matches.get(pkg);
+            String pkg=matches.keySet().iterator().next();
+            launch(activity,pkg,matches.get(pkg),result);
+        });
+    }
+    private static void launch(Activity activity,String pkg,String label,Result result){
+            PackageManager pm=activity.getPackageManager();
             new AlertDialog.Builder(activity)
                 .setTitle("Open " + label + "?")
                 .setMessage("Mochi will launch " + label + " (" + pkg + ").")
@@ -170,6 +187,5 @@ final class DeviceActions {
                         result.done("Launch requested for " + label + ".");
                     } catch (Exception e) { result.done("Android could not open " + label + "."); }
                 }).show();
-        });
     }
 }

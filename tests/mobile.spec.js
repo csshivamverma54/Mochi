@@ -231,3 +231,28 @@ test('browser accepts an explicit task and avoids ordinary Groq chat',async({pag
   await page.click('#mochi-web')
   expect(await page.evaluate(()=>window.jobs)).toEqual([['browse','Android tutorials'],['browse','https://example.org then find Example']])
 })
+
+test('bare installed name launches locally while clicks stay out of Groq',async({page})=>{
+  await page.addInitScript(()=>{
+    window.androidBridge={postMessage:()=>{}}
+    window.launched=[]
+    window.Capacitor={
+      PluginHeaders:[{name:'MochiPhone',methods:['groqSettings','appMatch','deviceCommand','groqAsk','takeCommand'].map(name=>({name,rtype:'promise'}))}],
+      nativePromise:async(plugin,method,args)=>{
+        if(method==='appMatch')return {found:args.name==='YouTube'}
+        if(['groqAsk','deviceCommand'].includes(method))window.launched.push([method,args.text])
+        return {saved:true,text:method==='deviceCommand'?'Launch requested':''}
+      }
+    }
+    HTMLCanvasElement.prototype.getContext=()=>null
+  })
+  await page.goto('/companion.html')
+  await page.click('#chat-toggle')
+  await page.fill('#chat-input','YouTube')
+  await page.press('#chat-input','Enter')
+  await expect(page.locator('#messages')).toContainText('Launch requested')
+  await page.fill('#chat-input','click Search')
+  await page.press('#chat-input','Enter')
+  await expect(page.locator('#messages')).toContainText('floating Mochi panel')
+  expect(await page.evaluate(()=>window.launched)).toEqual([['deviceCommand','open YouTube']])
+})

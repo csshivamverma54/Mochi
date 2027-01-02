@@ -173,3 +173,9 @@ Tap Browse in Chat or say “search the web for Android tutorials” in Float or
 Use “open browser” or “browse https://example.org then find Example” to load an HTTPS page locally. Use Results to return to the answer. This reader disables page JavaScript and downloads, so interactive sites may fail. It does not drive Chrome, use your Chrome login, or automate purchases.
 
 With Float and Accessibility enabled, use Read above the loaded Mochi Browser page. Try “scroll down” or “tap More information” using the exact link label. The operator works on accessible WebView nodes only. Sequences stop when the site changes or the target cannot be verified. Browser controls and Groq responses are outside the page action scope.
+
+## App names and cross-app controls
+
+In Float, Chat or the home microphone, enter the installed launcher label, such as YouTube. Mochi compares names locally, ignoring spaces and case. For partial names use “open” followed by the name. Choose among matches if prompted and confirm the package. Local command words take precedence, so use “open” to disambiguate.
+
+With screen controls enabled, open Float above the target app. Use app grants the current panel permission for one additional launchable app. Closing or leaving the panel clears this grant. Buttons lists accessible labels. Try “click Search then type Python” or “press the Search button”. Review the target package and actions before running. The app must expose appropriate accessible controls. Custom drawing, secure windows, duplicate controls, passwords and changes of window can prevent execution. The package and label filters are heuristics. Avoid sensitive apps and complete consequential actions manually.
