@@ -16,7 +16,7 @@ public class ScreenAgent extends AccessibilityService {
         "com.google.android.youtube","org.wikipedia","com.google.android.calculator",
         "com.android.calculator2","com.coloros.calculator","com.oneplus.calculator"));
     static class ViewState {
-        String pkg;
+        String pkg,origin;
         int id;
         List<AccessibilityNodeInfo> nodes=new ArrayList<>();
         LinkedHashSet<String> labels=new LinkedHashSet<>();
@@ -45,7 +45,7 @@ public class ScreenAgent extends AccessibilityService {
                 if(op.equals("scroll")&&n.isScrollable())hits.add(n);
                 if(op.equals("tap")&&!arg.equalsIgnoreCase("null")&&(arg.equalsIgnoreCase(String.valueOf(n.getText()))||arg.equalsIgnoreCase(String.valueOf(n.getContentDescription())))){
                     AccessibilityNodeInfo p=n;
-                    for(int i=0;p!=null&&i<5;i++,p=p.getParent()){
+                    for(int i=0;p!=null&&i<5&&nodes.contains(p);i++,p=p.getParent()){
                         if(p.isClickable()&&p.isEnabled()&&p.isVisibleToUser()&&pkg.equals(String.valueOf(p.getPackageName()))){hits.add(p);break;}
                     }
                 }
@@ -64,6 +64,14 @@ public class ScreenAgent extends AccessibilityService {
             if(root==null)continue;
             String pkg=String.valueOf(root.getPackageName());
             if(pkg.equals(service.getPackageName())){
+                if(BrowserActivity.origin!=null){
+                    for(AccessibilityNodeInfo node:root.findAccessibilityNodeInfosByText("Mochi public browser viewport")){
+                        if(node.isVisibleToUser()&&"android.webkit.WebView".contentEquals(String.valueOf(node.getClassName()))&&"Mochi public browser viewport".contentEquals(String.valueOf(node.getContentDescription()))){
+                            ViewState browser=new ViewState();browser.pkg=pkg;browser.id=w.getId();browser.origin=BrowserActivity.origin;
+                            browser.visit(node,0);return browser;
+                        }
+                    }
+                }
                 if(!"Mochi practice".equals(String.valueOf(w.getTitle())) && root.findAccessibilityNodeInfosByText("Mochi practice").isEmpty())continue;
             }else if(!supported.contains(pkg))throw new IllegalStateException("Unsupported app. Try Practice, YouTube, Wikipedia or Calculator.");
             ViewState view=new ViewState();view.pkg=pkg;view.id=w.getId();view.visit(root,0);

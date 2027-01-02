@@ -209,3 +209,25 @@ test('screen commands stay local and practice launches through the native bridge
   await page.click('#practice')
   expect(await page.evaluate(()=>window.calls.includes('practice')&&!window.calls.includes('groqAsk'))).toBe(true)
 })
+
+test('browser accepts an explicit task and avoids ordinary Groq chat',async({page})=>{
+  await page.addInitScript(()=>{
+    window.androidBridge={postMessage:()=>{}}
+    window.jobs=[]
+    window.Capacitor={
+      PluginHeaders:[{name:'MochiPhone',methods:['groqSettings','groqAsk','takeCommand','browse'].map(name=>({name,rtype:'promise'}))}],
+      nativePromise:async(plugin,method,args)=>{
+        if(['browse','groqAsk'].includes(method))window.jobs.push([method,args.query])
+        return {saved:true,text:''}
+      }
+    }
+    HTMLCanvasElement.prototype.getContext=()=>null
+  })
+  await page.goto('/companion.html')
+  await page.click('#chat-toggle')
+  await page.fill('#chat-input','search the web for Android tutorials')
+  await page.press('#chat-input','Enter')
+  await page.fill('#chat-input','https://example.org then find Example')
+  await page.click('#mochi-web')
+  expect(await page.evaluate(()=>window.jobs)).toEqual([['browse','Android tutorials'],['browse','https://example.org then find Example']])
+})

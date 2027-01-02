@@ -165,3 +165,11 @@ Choose Float → Allow overlay, grant Display over other apps for Mochi, return 
 Settings → Groq AI → Add key opens a native secure dialog. Use a fresh personal key. The Android Keystore protects the AES key used to encrypt credentials and optional history. Saving a key does not verify it until the first request. Chat → Ask Groq or Talk to Groq sends only the prompt, style and optional history to Groq. Enter and the arrow run recognized commands locally. With a saved key, other chat messages go to Groq after a session confirmation. Uncheck Send questions to Groq to keep Enter local. The home mic remains local. In Float enable Groq voice & text before Talk or Ask Groq. Android recognition may use a network service. Spoken replies require an installed offline voice.
 
 History is off by default. If enabled, up to six completed Groq exchanges persist across app restarts and are sent with the next Groq request. Clearing history leaves the visible conversation intact. Removing or replacing the key deletes history. Neither the key nor this history is transferred by export. Groq usage limits and fees depend on your account.
+
+## Android browser
+
+Tap Browse in Chat or say “search the web for Android tutorials” in Float or the home microphone. Confirm once per research task. Groq browser search uses your key and may incur separate charges. It receives the query without Groq chat history. The answer can include model-provided links. Check them before relying on the answer. Stop cancels the local request but may not prevent server charges.
+
+Use “open browser” or “browse https://example.org then find Example” to load an HTTPS page locally. Use Results to return to the answer. This reader disables page JavaScript and downloads, so interactive sites may fail. It does not drive Chrome, use your Chrome login, or automate purchases.
+
+With Float and Accessibility enabled, use Read above the loaded Mochi Browser page. Try “scroll down” or “tap More information” using the exact link label. The operator works on accessible WebView nodes only. Sequences stop when the site changes or the target cannot be verified. Browser controls and Groq responses are outside the page action scope.

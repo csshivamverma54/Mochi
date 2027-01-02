@@ -72,3 +72,5 @@ if(!agentManifest.includes('.ScreenAgent'))writeFileSync(manifest,agentManifest.
       <intent-filter><action android:name="android.accessibilityservice.AccessibilityService"/></intent-filter>
       <meta-data android:name="android.accessibilityservice" android:resource="@xml/mochi_access"/>
     </service></application>`))
+const browserManifest=readFileSync(manifest,'utf8')
+if(!browserManifest.includes('.BrowserActivity'))writeFileSync(manifest,browserManifest.replace('</application>','<activity android:name=".BrowserActivity" android:exported="false" android:label="Mochi Browser"/></application>'))

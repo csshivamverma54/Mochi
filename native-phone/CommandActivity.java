@@ -169,6 +169,8 @@ public class CommandActivity extends Activity implements RecognitionListener {
         String text=input.getText().toString().trim();
         if(text.isEmpty()){status.setText("Enter a command first.");return;}
         if(!floating){setResult(RESULT_OK,new Intent().putExtra("text",text));finish();return;}
+        String query=WebTask.query(text);
+        if(query!=null){halt();BrowserActivity.open(this,query);finish();return;}
         if(Plan.matches(text)){halt();operator.start(text);return;}
         if(DeviceActions.supports(text)){
             halt();

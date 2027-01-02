@@ -177,8 +177,22 @@ export function setupPhone({message,portrait,local,react,ask,cancel,busy}){
   }
   group('My data','tasks',$('transfer'))
   settings.append($('settings-status'))
+  const web=document.createElement('button')
+  web.id='mochi-web'
+  web.textContent='Browse'
+  $('dictate').parentElement.prepend(web)
+  function browse(query){
+    bridge.browse({query}).catch(()=>report('Unable to open Mochi Browser.'))
+  }
+  web.onclick=()=>browse($('chat-input').value.trim())
   let deviceBusy=false
   function device(text,aloud=false,shortcut=false){
+    const webRequest=text.match(/^(?:browse|research online|search (?:the )?web for|open browser to|open(?= +https:\/\/)) +(.+)$/i)
+    if(webRequest||/^open browser$/i.test(text)){
+      browse(webRequest?.[1]||'')
+      if(!shortcut)$('chat-input').value=''
+      return true
+    }
     if(/^(read screen|scroll up|scroll down|tap|type|expect|run routine|screen help)( |$)/i.test(text)){
       const tip='Use the floating Mochi panel above the target app for screen commands.'
       message('assistant',tip);report(tip);return true

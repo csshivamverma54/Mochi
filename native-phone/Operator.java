@@ -11,7 +11,7 @@ final class Operator {
     private final TextView status;
     private final Handler handler=new Handler(Looper.getMainLooper());
     private final SharedPreferences prefs;
-    private String pkg;
+    private String pkg,origin;
     private int window,index;
     private String[] steps;
     private boolean running;
@@ -27,7 +27,8 @@ final class Operator {
         try{
             String[] actions=Plan.parse(raw);
             for(String s:actions)if(s.toLowerCase(Locale.ROOT).startsWith("type "))throw new IllegalArgumentException("Typed values cannot be saved.");
-            String target=ScreenAgent.snapshot().pkg;
+            ScreenAgent.ViewState source=ScreenAgent.snapshot();
+            String target=source.origin==null?source.pkg:source.origin;
             new AlertDialog.Builder(activity).setTitle("Save one local routine?")
                 .setMessage(target+"\n"+raw+"\nReplaces the previous routine. Labels are stored locally.")
                 .setPositiveButton("Save",(d,i)->{prefs.edit().putString("plan",raw).putString("app",target).apply();status.setText("Saved. Say run routine to review it.");})
@@ -43,17 +44,18 @@ final class Operator {
             if(plan.isEmpty())throw new IllegalStateException("No routine saved.");
             steps=Plan.parse(plan);
             ScreenAgent.ViewState view=ScreenAgent.snapshot();
-            pkg=view.pkg;window=view.id;index=0;
-            if(replay&&!pkg.equals(prefs.getString("app","")))throw new IllegalStateException("Open the app used to save this routine.");
+            pkg=view.pkg;origin=view.origin;window=view.id;index=0;
+            String site=origin==null?pkg:origin;
+            if(replay&&!site.equals(prefs.getString("app","")))throw new IllegalStateException("Open the app used to save this routine.");
             new AlertDialog.Builder(activity).setTitle("Review screen actions")
-              .setMessage(pkg+"\n\n"+android.text.TextUtils.join("\n",steps)+"\n\nTyping replaces the single editable field. Stop if the screen changes unexpectedly.")
+              .setMessage(site+"\n\n"+android.text.TextUtils.join("\n",steps)+"\n\nTyping replaces the single editable field. Stop if the screen changes unexpectedly.")
               .setPositiveButton("Run",(d,i)->{running=true;handler.postDelayed(()->step(0),400);})
               .setNegativeButton("Cancel",(d,i)->status.setText("Cancelled.")).show();
         }catch(RuntimeException e){status.setText(e.getMessage());}
     }
     private ScreenAgent.ViewState fresh(){
         ScreenAgent.ViewState v=ScreenAgent.snapshot();
-        if(!pkg.equals(v.pkg)||window!=v.id)throw new IllegalStateException("App or window changed. Review again.");
+        if(!pkg.equals(v.pkg)||window!=v.id||!Objects.equals(origin,v.origin))throw new IllegalStateException("App or window changed. Review again.");
         return v;
     }
     private void step(int retry){

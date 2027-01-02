@@ -17,6 +17,10 @@ import java.util.*;
 public class PhonePlugin extends Plugin {
     private TextToSpeech engine;
     private volatile boolean ready;
+    @PluginMethod public void browse(PluginCall call){
+        String query=call.getString("query","");
+        getActivity().runOnUiThread(()->{BrowserActivity.open(getActivity(),query);call.resolve();});
+    }
     @PluginMethod public void practice(PluginCall call){getActivity().runOnUiThread(()->{getActivity().startActivity(new Intent(getActivity(),Practice.class));call.resolve();});}
     @PluginMethod public void deviceCommand(PluginCall call){
         String text=call.getString("text","");
