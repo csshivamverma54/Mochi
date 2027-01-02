@@ -453,6 +453,7 @@ setupMobile({storage,getFacts:()=>{if(!ready)throw Error();return [...facts]},ad
 import { mobile as onAndroid } from './mobile.js'
 import { setupPhone } from './phone.js'
 if(onAndroid)phoneVoice=setupPhone({
+  message:addMessage,
   portrait:()=>character?.portrait()||'',
   local:submit,react:m=>character?.express(m),
   ask:text=>{if(!busy){input.value=text;voiced=true;$('#ask').click();voiced=false}},

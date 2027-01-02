@@ -159,3 +159,9 @@ Rebuild from a clean checkout with npm ci, npm run android:prepare, then run bas
 Tap the microphone and try “note buy milk” or “focus 10 minutes”. Android handles recognition and may use the network. Local commands use English. Settings → Speech language → Test voice uses an installed offline Android voice. Chat → Dictate creates a draft. Speak to AI requires the optional configured model and confirms each turn.
 
 Choose Float → Allow overlay, grant Display over other apps for Mochi, return and tap Start. Press Home or dismiss the task. Drag Mochi, tap for quick voice or typed commands, or tap × to stop. The foreground service shows a moving portrait and does not record audio. Force-stop, reboot or system power management can end the service. Start it again manually.
+
+## Android Groq
+
+Settings → Groq AI → Add key opens a native secure dialog. Use a fresh personal key. The Android Keystore protects the AES key used to encrypt credentials and optional history. Saving a key does not verify it until the first request. Chat → Ask Groq or Talk to Groq sends only the prompt, style and optional history to Groq. Enter and the home mic still use local commands. In Float enable Groq voice & text before Talk or Ask Groq. Android recognition may use a network service. Spoken replies require an installed offline voice.
+
+History is off by default. If enabled, up to six completed Groq exchanges persist across app restarts and are sent with the next Groq request. Clearing history leaves the visible conversation intact. Removing or replacing the key deletes history. Neither the key nor this history is transferred by export. Groq usage limits and fees depend on your account.

@@ -65,3 +65,38 @@ test('floating command opens chat and saves once',async({page})=>{
   await page.evaluate(()=>window.dispatchEvent(new Event('focus')))
   await expect(page.getByText('Note call home',{exact:true})).toHaveCount(1)
 })
+
+test('Groq uses explicit controls for text and voice without sending a key through JS',async({page})=>{
+  await page.setViewportSize({width:360,height:806})
+  await page.addInitScript(()=>{
+    window.androidBridge={postMessage:()=>{}}
+    window.requests=[]
+    window.Capacitor={
+      PluginHeaders:[{name:'MochiPhone',methods:['groqSettings','groqAsk','listen','speak','takeCommand'].map(name=>({name,rtype:'promise'}))}],
+      nativePromise:async(plugin,method,args)=>{
+        if(method==='groqSettings')return {saved:true,memory:false}
+        if(method==='takeCommand')return {text:''}
+        if(method==='listen')return {text:'How are you?'}
+        if(method==='groqAsk'){
+          window.requests.push(args)
+          return {text:'Hello from the test provider'}
+        }
+        if(method==='speak')window.spoken=args.text
+      }
+    }
+    HTMLCanvasElement.prototype.getContext=()=>null
+  })
+  page.on('dialog',d=>d.accept())
+  await page.goto('/companion.html')
+  await page.click('#chat-toggle')
+  await page.fill('#chat-input','note keep private')
+  await page.press('#chat-input','Enter')
+  await page.fill('#chat-input','Explain ML')
+  await page.click('#groq-send')
+  await expect(page.locator('#messages')).toContainText('Hello from the test provider')
+  await page.click('#groq-talk')
+  await expect.poll(()=>page.evaluate(()=>window.spoken)).toBe('Hello from the test provider')
+  const requests=await page.evaluate(()=>window.requests)
+  expect(requests.map(r=>r.text)).toEqual(['Explain ML','How are you?'])
+  expect(Object.keys(requests[0]).sort()).toEqual(['id','text','tone'])
+})

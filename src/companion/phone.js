@@ -12,7 +12,7 @@ const paths={
  stop:'M6 6h12v12H6Z'
 }
 const icon=name=>'<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[name]+'"/></svg>'
-export function setupPhone({portrait,local,react,ask,cancel,busy}){
+export function setupPhone({message,portrait,local,react,ask,cancel,busy}){
   document.body.classList.add('sky')
   $('companion').insertAdjacentHTML('beforeend',`
     <div id="land" aria-hidden="true"><i></i><i></i><i></i></div>
@@ -51,6 +51,73 @@ export function setupPhone({portrait,local,react,ask,cancel,busy}){
   advanced.innerHTML='<summary>AI server</summary>'
   advanced.append(server,$('model-row'),$('model-row').nextElementSibling||document.createTextNode(''))
   group('Voice','mic',row('language'),controls,$('voice-note'),info)
+  const cloud=document.createElement('div')
+  cloud.innerHTML=`
+    <p>Groq receives your question or speech transcript. No notes or saved facts are included automatically.</p>
+    <div class="voice-actions"><button id="groq-save">Add key</button><button id="groq-remove">Remove</button></div>
+    <label class="setting-row">Remember six exchanges<input id="groq-memory" type="checkbox"></label>
+    <p>Shares recent Groq turns across Chat and Float. History is encrypted on this device. Switching off deletes it.</p>
+    <button id="groq-clear">Clear Groq memory</button>
+    <small role="status" id="groq-info"></small>`
+  group('Groq AI','chat',cloud)
+  const actions=document.createElement('div')
+  actions.className='quick-actions'
+  actions.hidden=true
+  actions.innerHTML='<button id="groq-send">Ask Groq</button><button id="groq-talk">Talk to Groq</button>'
+  $('chat-form').before(actions)
+  let current=null
+  async function configure(action){
+    try{
+      const state=await bridge.groqSettings({action})
+      actions.hidden=!state.saved
+      $('groq-save').textContent=state.saved?'Replace key':'Add key'
+      $('groq-memory').checked=state.memory
+      $('groq-remove').disabled=$('groq-memory').disabled=$('groq-clear').disabled=!state.saved
+      $('groq-info').textContent=state.saved?(action==='clear'?'Memory cleared. Visible chat stays on screen.':'Key saved. Use Ask Groq in Chat.'):'No key saved.'
+    }catch(e){if(action!=='status')$('groq-info').textContent=e.message}
+  }
+  configure('status')
+  $('groq-save').onclick=()=>configure('save')
+  $('groq-remove').onclick=()=>{if(confirm('Remove key and encrypted Groq memory?'))configure('remove')}
+  $('groq-memory').onchange=e=>configure(e.target.checked?'on':'off')
+  $('groq-clear').onclick=()=>{if(confirm('Delete Groq memory?'))configure('clear')}
+  function displayCloud(text){
+    const log=$('messages')
+    const follow=log.scrollHeight-log.scrollTop-log.clientHeight<45
+    current.node.textContent=text
+    if(follow)log.scrollTop=log.scrollHeight
+  }
+  bridge.addListener('groqChunk',event=>{
+    if(current&&event.id===current.id)displayCloud(event.text)
+  }).catch(()=>{})
+  async function groq(text,aloud){
+    if(current){bridge.groqStop().catch(()=>{});return}
+    if(busy()||listening&&!aloud||!text){report('Enter a question or finish the current turn.');return}
+    stop()
+    $('chat-input').value=''
+    message('user',text)
+    const id=String(Date.now())
+    current={id,node:message('assistant','…')}
+    $('groq-send').textContent='Stop Groq'
+    $('groq-talk').disabled=$('ask').disabled=true
+    report('Asking Groq…')
+    try{
+      const result=await bridge.groqAsk({text,id,tone:$('tone').value})
+      displayCloud(result.text)
+      report('Tap to talk')
+      if(aloud&&!document.hidden&&!$('chat-panel').hidden)await say(result.text)
+    }catch(e){
+      displayCloud(e.message||'Groq unavailable.')
+      if(!$('chat-input').value)$('chat-input').value=text
+      report('Check Groq settings or retry.')
+    }finally{
+      current=null
+      $('groq-send').textContent='Ask Groq'
+      $('groq-talk').disabled=$('ask').disabled=false
+    }
+  }
+  $('groq-send').onclick=()=>groq($('chat-input').value.trim(),false)
+  $('groq-talk').onclick=()=>{if(confirm('Send one speech transcript to Groq and read the answer aloud?'))listen('groq')}
   group('My Mochi','gear',row('outfit'),row('quality'),row('motion'))
   group('Conversation','chat',row('tone'),row('ai'),advanced,$('semantic').closest('details'))
   group('My data','tasks',$('transfer'))
@@ -90,7 +157,7 @@ export function setupPhone({portrait,local,react,ask,cancel,busy}){
     if(listening)return
     if($('chat-input').value.trim()){report('Finish the draft in Chat first.');return}
     if(!localStorage.getItem('phone.speech')){
-      if(!confirm('Android speech recognition may process audio online. Tap to talk runs local commands. Dictate lets you review text. Speak to AI sends one phrase to your configured model.'))return
+      if(!confirm('Android speech recognition may process audio online. Tap to talk runs local commands. Dictate lets you review text. Speak to AI sends one phrase to Ollama. Talk to Groq sends one transcript to Groq.'))return
       localStorage.setItem('phone.speech','yes')
     }
     listening=true
@@ -100,6 +167,7 @@ export function setupPhone({portrait,local,react,ask,cancel,busy}){
       const phrase=text.trim()
       if(!phrase)return idle()
       if(phrase.length>500){report('Please use a shorter phrase.');return}
+      if(mode==="groq"){await groq(phrase,true);return}
       if(mode==='draft'){$('chat-input').value=phrase;report('Review before sending.');return}
       if(mode==='ai'&&$('ai').checked){ask(phrase);return}
       const command=phrase.replace(/[.?!]$/,'').trim().replace(/^focus (\d+) minutes?$/i,'focus $1')

@@ -22,6 +22,61 @@ public class CommandActivity extends Activity implements RecognitionListener {
     private TextView status;
     private EditText input;
     private Button mic, permission;
+    private Groq cloud;
+    private android.speech.tts.TextToSpeech voice;
+    private boolean voiceReady;
+    private CheckBox ai;
+    private Button send;
+    private void addCloud(LinearLayout box){
+        Groq client=new Groq(this);
+        if(!client.configured())return;
+        ai=new CheckBox(this);ai.setText("Groq voice & text");box.addView(ai);
+        TextView hint=new TextView(this);
+        hint.setText(client.remember()?"Sends text and six recent exchanges to Groq.":"Sends only this request to Groq.");
+        box.addView(hint);
+        ai.setOnCheckedChangeListener((b,enabled)->{
+            stopMic();stopCloud();
+            send.setText(enabled?"Ask Groq":"Run");
+            status.setText(enabled?"Talk sends one transcript to Groq. Responses are read aloud.":"Local commands");
+            if(enabled&&voice==null)voice=new android.speech.tts.TextToSpeech(this,code->{
+                if(code!=0||voice==null||voice.getVoices()==null)return;
+                String language=getIntent().getStringExtra("language"); Locale target=Locale.forLanguageTag(language==null?"en-IN":language);
+                for(android.speech.tts.Voice v:voice.getVoices()){
+                    if(!v.isNetworkConnectionRequired()&&v.getLocale().getLanguage().equals(target.getLanguage())){
+                        voiceReady=voice.setVoice(v)==0;
+                        if(voiceReady&&v.getLocale().equals(target))break;
+                    }
+                }
+            });
+        });
+    }
+    private void stopCloud(){
+        if(voice!=null)voice.stop();
+        if(cloud!=null){cloud.cancel();cloud=null;}
+        if(ai!=null){send.setText(ai.isChecked()?"Ask Groq":"Run");mic.setEnabled(true);}
+    }
+    private void askCloud(String text){
+        stopCloud();
+        Groq client=new Groq(this);
+        cloud=client;
+        mic.setEnabled(false);send.setText("Stop");status.setText("Asking Groq…");
+        client.ask(text,"Companion",new Groq.Listener(){
+            public void update(String reply){runOnUiThread(()->{if(cloud==client)status.setText(reply);});}
+            public void finish(String reply,String error){runOnUiThread(()->{
+                if(cloud!=client)return;
+                stopCloud();
+                status.setText(error==null?reply:error);
+                if(error==null){
+                    input.setText("");
+                    if(voiceReady){
+                        int limit=android.speech.tts.TextToSpeech.getMaxSpeechInputLength()-16;
+                        for(int i=0;i<reply.length();i+=limit)voice.speak(reply.substring(i,Math.min(reply.length(),i+limit)),1,null,"reply");
+                    }
+                }
+            });}
+        });
+    }
+    @Override protected void onDestroy(){if(voice!=null){voice.shutdown();voice=null;}super.onDestroy();}
     private int dp(int x){return Math.round(x*getResources().getDisplayMetrics().density);}
     private Button button(LinearLayout row,String label,View.OnClickListener action){
         Button b=new Button(this);
@@ -43,14 +98,15 @@ public class CommandActivity extends Activity implements RecognitionListener {
         paper.setCornerRadius(dp(24));box.setBackground(paper);
         TextView title=new TextView(this);title.setText("Mochi");title.setTextSize(23);title.setTextColor(0xff282344);box.addView(title);
         status=new TextView(this);status.setTextSize(15);status.setTextColor(0xff50456d);
-        status.setPadding(0,dp(10),0,dp(10));box.addView(status);
+        status.setPadding(0,dp(10),0,dp(10));status.setMaxLines(7);status.setMovementMethod(new android.text.method.ScrollingMovementMethod());box.addView(status);
         status.setText("Try “time”, “date” or “hello”. Notes and focus timers open Mochi. Android may process speech online.");
         input=new EditText(this);input.setSingleLine();input.setHint("Speak or type a command");
         input.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(500)});
         input.setOnEditorActionListener((v,id,e)->{runCommand();return true;});box.addView(input);
         LinearLayout controls=row(box);
         mic=button(controls,"Talk",v->{if(listening){stopMic();status.setText("Stopped");}else listen();});
-        button(controls,floating?"Run":"Use text",v->runCommand());
+        send=button(controls,floating?"Run":"Use text",v->runCommand());
+        if(floating)addCloud(box);
         permission=button(row(box),"Open app permissions",v->startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,Uri.parse("package:"+getPackageName()))));
         permission.setVisibility(View.GONE);
         LinearLayout footer=row(box);
@@ -68,10 +124,12 @@ public class CommandActivity extends Activity implements RecognitionListener {
         finish();
     }
     private void runCommand(){
+        if(cloud!=null){stopCloud();status.setText("Stopped");return;}
         stopMic();
         String text=input.getText().toString().trim();
         if(text.isEmpty()){status.setText("Enter a command first.");return;}
         if(!floating){setResult(RESULT_OK,new Intent().putExtra("text",text));finish();return;}
+        if(ai!=null&&ai.isChecked()){askCloud(text);return;}
         String key=text.toLowerCase(Locale.ROOT).replaceAll("[.?!]+$","").trim();
         switch(key){
             case "time":case "what time is it":status.setText(DateFormat.getTimeInstance(DateFormat.SHORT).format(new Date()));break;
@@ -83,6 +141,7 @@ public class CommandActivity extends Activity implements RecognitionListener {
         input.selectAll();
     }
     private void listen(){
+        if(voice!=null)voice.stop();
         if(checkSelfPermission(Manifest.permission.RECORD_AUDIO)!=PackageManager.PERMISSION_GRANTED){
             requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO},12);return;
         }
@@ -116,7 +175,7 @@ public class CommandActivity extends Activity implements RecognitionListener {
         listening=false;mic.setText("Talk");
         if(recognizer!=null){recognizer.destroy();recognizer=null;}
     }
-    @Override protected void onStop(){stopMic();super.onStop();}
+    @Override protected void onStop(){stopCloud();stopMic();super.onStop();}
     private void received(ArrayList<String> words){
         stopMic();
         if(words==null||words.isEmpty()){status.setText("Please try again.");return;}

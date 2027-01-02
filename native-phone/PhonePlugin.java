@@ -17,6 +17,57 @@ import java.util.*;
 public class PhonePlugin extends Plugin {
     private TextToSpeech engine;
     private volatile boolean ready;
+    private volatile Groq request;
+    private void groqStatus(PluginCall call,Groq client){
+        call.resolve(new JSObject().put("saved",client.configured()).put("memory",client.remember()));
+    }
+    @PluginMethod public void groqSettings(PluginCall call){
+        Groq client=new Groq(getContext());
+        String action=call.getString("action","status");
+        if(action.equals("save")){
+            getActivity().runOnUiThread(()->{
+                android.widget.EditText field=new android.widget.EditText(getActivity());
+                field.setInputType(129);
+                field.setHint("New Groq API key");
+                field.setSaveEnabled(false);
+                if(Build.VERSION.SDK_INT>=26)field.setImportantForAutofill(2);
+                android.app.AlertDialog dialog=new android.app.AlertDialog.Builder(getActivity())
+                    .setTitle("Connect Groq").setMessage("Enter a new key. Saving replaces your key and clears Groq history.").setView(field)
+                    .setNegativeButton("Cancel",(d,i)->groqStatus(call,client))
+                    .setOnCancelListener(d->groqStatus(call,client))
+                    .setPositiveButton("Save",(d,i)->{
+                        String value=field.getText().toString().trim();field.setText("");
+                        new Thread(()->{
+                            try{client.configure("save",value);groqStatus(call,client);}
+                            catch(Exception e){call.reject("Check your key format and Android Keystore.");}
+                        }).start();
+                    }).create();
+                dialog.getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE);
+                dialog.show();
+            });
+            return;
+        }
+        try{if(!action.equals("status"))client.configure(action,"");groqStatus(call,client);}
+        catch(Exception e){call.reject("Could not update Groq settings.");}
+    }
+    @PluginMethod public void groqStop(PluginCall call){
+        Groq active=request;if(active!=null)active.cancel();call.resolve();
+    }
+    @PluginMethod public void groqAsk(PluginCall call){
+        String prompt=call.getString("text","").trim();
+        if(prompt.isEmpty()||prompt.length()>500||request!=null){call.reject("Use one prompt of up to 500 characters.");return;}
+        Groq client=new Groq(getContext());
+        request=client;
+        String id=call.getString("id","");
+        client.ask(prompt,call.getString("tone","Companion"),new Groq.Listener(){
+            public void update(String text){notifyListeners("groqChunk",new JSObject().put("id",id).put("text",text));}
+            public void finish(String text,String error){
+                request=null;
+                if(error!=null)call.reject(error);
+                else call.resolve(new JSObject().put("text",text));
+            }
+        });
+    }
     @Override public void load(){
         engine=new TextToSpeech(getContext(),status->ready=status==TextToSpeech.SUCCESS);
         engine.setOnUtteranceProgressListener(new UtteranceProgressListener(){
@@ -92,5 +143,5 @@ public class PhonePlugin extends Plugin {
             call.resolve();
         }catch(Exception e){call.reject("Android blocked floating mode.");}
     }
-    @Override protected void handleOnDestroy(){if(engine!=null){engine.stop();engine.shutdown();}}
+    @Override protected void handleOnDestroy(){Groq active=request;if(active!=null)active.cancel();if(engine!=null){engine.stop();engine.shutdown();}}
 }
