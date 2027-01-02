@@ -1,5 +1,6 @@
 import {registerPlugin} from '@capacitor/core'
 import './phone.css'
+import {isDeviceCommand} from './device.js'
 const bridge=registerPlugin('MochiPhone')
 const $=id=>document.getElementById(id)
 const paths={
@@ -152,8 +153,27 @@ export function setupPhone({message,portrait,local,react,ask,cancel,busy}){
   $('groq-talk').onclick=()=>{if(confirm('Send one speech transcript to Groq and read the answer aloud?'))listen('groq')}
   group('My Mochi','gear',row('outfit'),row('quality'),row('motion'))
   group('Conversation','chat',row('tone'),row('ai'),advanced,$('semantic').closest('details'))
+  const deviceHelp=document.createElement('p')
+  deviceHelp.textContent='Try “open YouTube” or “battery level” in Chat or Float. Apps open only after you confirm. Device commands stay on your phone.'
+  group('Device actions','tasks',deviceHelp)
   group('My data','tasks',$('transfer'))
   settings.append($('settings-status'))
+  let deviceBusy=false
+  function device(text,aloud=false){
+    if(!isDeviceCommand(text))return false
+    if(deviceBusy||current||busy()){report('Finish the current request first.');return true}
+    deviceBusy=true
+    $('chat-input').value=''
+    message('user',text)
+    report('Running on your phone…')
+    bridge.deviceCommand({text}).then(async reply=>{
+      message('assistant',reply.text)
+      report(reply.text)
+      if(aloud&&!document.hidden)await say(reply.text)
+    }).catch(e=>report(e.message||'Device command unavailable.'))
+      .finally(()=>deviceBusy=false)
+    return true
+  }
   let speaking='',listening=false
   function report(text){
     $('voice-state').textContent=text
@@ -204,6 +224,7 @@ export function setupPhone({message,portrait,local,react,ask,cancel,busy}){
       if(mode==='ai'&&$('ai').checked){ask(phrase);return}
       const command=phrase.replace(/[.?!]$/,'').trim().replace(/^focus (\d+) minutes?$/i,'focus $1')
       if(/^clear notes$/i.test(command)&&!confirm('Clear all notes?'))return idle()
+      if(device(command,true))return
       const reply=local(command)
       if(reply)await say(reply)
     }catch(e){idle();report(e.message)}
@@ -244,10 +265,10 @@ export function setupPhone({message,portrait,local,react,ask,cancel,busy}){
     $('chat-input').blur()
     const command=text.trim().replace(/[.?!]$/,'').trim().replace(/^focus (\d+) minutes?$/i,'focus $1')
     if(/^clear notes$/i.test(command)&&!confirm('Clear all notes?'))return
-    local(command)
+    if(!device(command))local(command)
   }
   document.addEventListener('visibilitychange',receive)
   window.addEventListener('focus',receive)
   receive()
-  return {say,stop,route,hint,pending:()=>!!current}
+  return {say,stop,route,hint,device,pending:()=>!!current||deviceBusy}
 }

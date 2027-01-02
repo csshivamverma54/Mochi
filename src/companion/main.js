@@ -136,6 +136,7 @@ $('#chat-form').onsubmit = e => {
   const input = $('#chat-input')
   if (!input.value.trim()) return
   if(phoneVoice?.pending())return
+  if(phoneVoice?.device(input.value.trim()))return
   if(submit(input.value,true)===false)return
   input.value = ''
   input.focus()

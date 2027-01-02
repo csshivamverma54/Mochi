@@ -99,7 +99,7 @@ public class CommandActivity extends Activity implements RecognitionListener {
         TextView title=new TextView(this);title.setText("Mochi");title.setTextSize(23);title.setTextColor(0xff282344);box.addView(title);
         status=new TextView(this);status.setTextSize(15);status.setTextColor(0xff50456d);
         status.setPadding(0,dp(10),0,dp(10));status.setMaxLines(7);status.setMovementMethod(new android.text.method.ScrollingMovementMethod());box.addView(status);
-        status.setText("Try “time”, “date” or “hello”. Notes and focus timers open Mochi. Android may process speech online.");
+        status.setText("Try “open YouTube”, “battery level” or “time”. Notes and focus timers open Mochi. Android may process speech online.");
         input=new EditText(this);input.setSingleLine();input.setHint("Speak or type a command");
         input.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(500)});
         input.setOnEditorActionListener((v,id,e)->{runCommand();return true;});box.addView(input);
@@ -129,6 +129,10 @@ public class CommandActivity extends Activity implements RecognitionListener {
         String text=input.getText().toString().trim();
         if(text.isEmpty()){status.setText("Enter a command first.");return;}
         if(!floating){setResult(RESULT_OK,new Intent().putExtra("text",text));finish();return;}
+        if(DeviceActions.supports(text)){
+            DeviceActions.execute(this,text,reply->{status.setText(reply);input.setText("");});
+            return;
+        }
         if(ai!=null&&ai.isChecked()){askCloud(text);return;}
         String key=text.toLowerCase(Locale.ROOT).replaceAll("[.?!]+$","").trim();
         switch(key){

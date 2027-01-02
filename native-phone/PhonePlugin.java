@@ -17,6 +17,10 @@ import java.util.*;
 public class PhonePlugin extends Plugin {
     private TextToSpeech engine;
     private volatile boolean ready;
+    @PluginMethod public void deviceCommand(PluginCall call){
+        String text=call.getString("text","");
+        DeviceActions.execute(getActivity(),text,reply->call.resolve(new JSObject().put("text",reply)));
+    }
     private volatile Groq request;
     private void groqStatus(PluginCall call,Groq client){
         call.resolve(new JSObject().put("saved",client.configured()).put("memory",client.remember()));

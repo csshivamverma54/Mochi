@@ -138,3 +138,33 @@ test('Enter and send arrow route questions to Groq with consent, even with Ollam
   await input.press('Enter')
   expect(await page.evaluate(()=>window.sent)).toEqual(['Who was Ashoka','When did he rule?'])
 })
+
+test('Phantom native device commands take precedence over cloud routing',async({page})=>{
+  await page.setViewportSize({width:360,height:806})
+  await page.addInitScript(()=>{
+    window.androidBridge={postMessage:()=>{}}
+    window.deviceRequests=[]
+    window.cloudRequests=[]
+    window.Capacitor={
+      PluginHeaders:[{name:'MochiPhone',methods:['groqSettings','groqAsk','takeCommand','deviceCommand','listen','speak'].map(name=>({name,rtype:'promise'}))}],
+      nativePromise:async(plugin,method,args)=>{
+        if(method==='groqSettings')return {saved:true,memory:false}
+        if(method==='takeCommand')return {text:''}
+        if(method==='deviceCommand'){window.deviceRequests.push(args.text);return {text:'Native action response'}}
+        if(method==='groqAsk'){window.cloudRequests.push(args.text);return {text:'Test answer'}}
+        if(method==='listen')return {text:'Battery level'}
+      }
+    }
+    HTMLCanvasElement.prototype.getContext=()=>null
+  })
+  page.on('dialog',d=>d.accept())
+  await page.goto('/companion.html')
+  await page.click('#chat-toggle')
+  await page.fill('#chat-input','open YouTube')
+  await page.press('#chat-input','Enter')
+  await expect(page.locator('#messages')).toContainText('Native action response')
+  await page.click('#chat-hide')
+  await page.click('#listen')
+  await expect.poll(()=>page.evaluate(()=>window.deviceRequests)).toEqual(['open YouTube','Battery level'])
+  expect(await page.evaluate(()=>window.cloudRequests)).toEqual([])
+})

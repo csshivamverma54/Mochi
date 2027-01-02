@@ -42,3 +42,7 @@ if(!current.includes('.CommandActivity'))writeFileSync(manifest,current
             android:excludeFromRecents="true" android:taskAffinity="codes.nexoraai.mochi.commands"
             android:theme="@android:style/Theme.Material.Light.Dialog.NoActionBar"/>
         <service android:name=".FloatService"`))
+const withCommands=readFileSync(manifest,'utf8')
+if(!withCommands.includes('<!-- Mochi launcher discovery -->'))writeFileSync(manifest,withCommands.replace('<queries>',`<queries>
+      <!-- Mochi launcher discovery -->
+      <intent><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent>`))
