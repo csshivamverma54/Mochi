@@ -165,10 +165,24 @@ export function setupPhone({message,portrait,local,react,ask,cancel,busy}){
     control.onclick=()=>device(command,false,true)
     $('phone-controls').append(control)
   }
+  const screen=document.createElement('div')
+  screen.innerHTML=`<p>Float can read visible labels and interact with supported screens. Android Accessibility grants broad access. Enable Mochi screen controls only if you want this. Screen text stays local.</p>
+    <div class="voice-actions"><button id="screen-settings">Accessibility</button><button id="practice">Practice</button></div>
+    <p>Start Float first. Open Practice and tap floating Mochi → Demo. In YouTube, Wikipedia or supported calculators try Read, “scroll down” or “tap Search then type Python”.</p>
+    <p>Save steps keeps one local routine without typed text. Replay asks before running. Stop cancels pending steps.</p><output id="practice-status"></output>`
+  group('Screen controls','gear',screen)
+  $('screen-settings').onclick=()=>device('Open accessibility settings',false,true)
+  $('practice').onclick=async()=>{
+    try{await bridge.practice()}catch(e){$('practice-status').textContent=e.message}
+  }
   group('My data','tasks',$('transfer'))
   settings.append($('settings-status'))
   let deviceBusy=false
   function device(text,aloud=false,shortcut=false){
+    if(/^(read screen|scroll up|scroll down|tap|type|expect|run routine|screen help)( |$)/i.test(text)){
+      const tip='Use the floating Mochi panel above the target app for screen commands.'
+      message('assistant',tip);report(tip);return true
+    }
     if(!isDeviceCommand(text))return false
     if(deviceBusy||current||busy()){report('Finish the current request first.');return true}
     deviceBusy=true

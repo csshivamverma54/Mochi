@@ -188,3 +188,24 @@ test('Android controls preserve drafts and show native results',async({page})=>{
   await expect(page.locator('#device-result')).toHaveText('Free storage done')
   await expect(page.locator('#chat-input')).toHaveValue('private draft')
 })
+
+test('screen commands stay local and practice launches through the native bridge',async({page})=>{
+  await page.addInitScript(()=>{
+    window.androidBridge={postMessage:()=>{}}
+    window.calls=[]
+    window.Capacitor={
+      PluginHeaders:[{name:'MochiPhone',methods:['groqSettings','groqAsk','takeCommand','practice'].map(name=>({name,rtype:'promise'}))}],
+      nativePromise:async(plugin,method)=>{window.calls.push(method);return {saved:true,text:''}}
+    }
+    HTMLCanvasElement.prototype.getContext=()=>null
+  })
+  await page.goto('/companion.html')
+  await page.click('#chat-toggle')
+  await page.fill('#chat-input','type Python')
+  await page.press('#chat-input','Enter')
+  await expect(page.locator('#messages')).toContainText('floating Mochi panel')
+  await page.click('#chat-hide')
+  await page.click('#settings-toggle')
+  await page.click('#practice')
+  expect(await page.evaluate(()=>window.calls.includes('practice')&&!window.calls.includes('groqAsk'))).toBe(true)
+})

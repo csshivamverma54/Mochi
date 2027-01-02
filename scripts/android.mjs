@@ -60,3 +60,15 @@ const permissions=readFileSync(manifest,'utf8')
 if(!permissions.includes('com.android.alarm.permission.SET_ALARM'))writeFileSync(manifest,permissions.replace('<queries>',`<uses-permission android:name="com.android.alarm.permission.SET_ALARM"/>
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS"/>
     <queries>`))
+writeFileSync(root+'res/xml/mochi_access.xml',`<accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
+ android:accessibilityEventTypes="typeWindowStateChanged" android:accessibilityFeedbackType="feedbackGeneric"
+ android:accessibilityFlags="flagRetrieveInteractiveWindows|flagReportViewIds" android:canRetrieveWindowContent="true"
+ android:notificationTimeout="150" android:description="@string/mochi_access_description"/>`)
+writeFileSync(root+'res/values/mochi_access.xml','<resources><string name="mochi_access_description">Read visible labels and perform reviewed commands in supported apps when requested through Float. No recording. Disable here at any time.</string></resources>')
+const agentManifest=readFileSync(manifest,'utf8')
+if(!agentManifest.includes('.ScreenAgent'))writeFileSync(manifest,agentManifest.replace('</application>',`
+    <activity android:name=".Practice" android:exported="false" android:label="Mochi practice"/>
+    <service android:name=".ScreenAgent" android:exported="true" android:label="Mochi screen controls" android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+      <intent-filter><action android:name="android.accessibilityservice.AccessibilityService"/></intent-filter>
+      <meta-data android:name="android.accessibilityservice" android:resource="@xml/mochi_access"/>
+    </service></application>`))

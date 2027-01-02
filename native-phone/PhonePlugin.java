@@ -17,6 +17,7 @@ import java.util.*;
 public class PhonePlugin extends Plugin {
     private TextToSpeech engine;
     private volatile boolean ready;
+    @PluginMethod public void practice(PluginCall call){getActivity().runOnUiThread(()->{getActivity().startActivity(new Intent(getActivity(),Practice.class));call.resolve();});}
     @PluginMethod public void deviceCommand(PluginCall call){
         String text=call.getString("text","");
         DeviceActions.execute(getActivity(),text,reply->call.resolve(new JSObject().put("text",reply)));
