@@ -82,3 +82,6 @@ for(const [source,example,name] of [['test','ExampleUnitTest','MochiUnitTest'],[
   mkdirSync(dest,{recursive:true})
   copyFileSync('tests/native/'+name+'.java',dest+name+'.java')
 }
+for(const check of ['AgentCheck','AppCheck','ClockCheck','WebCheck']){
+  copyFileSync('tests/'+check+'.java','android/app/src/test/java/codes/nexoraai/mochi/'+check+'.java')
+}

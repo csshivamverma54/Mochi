@@ -68,7 +68,9 @@ public class CommandActivity extends Activity implements RecognitionListener {
             listen();
         });
     }
+    private int commandVersion;
     private void halt(){
+        commandVersion++;
         loop.removeCallbacksAndMessages(null);
         if(hands!=null)hands.setChecked(false);
         if(operator!=null)operator.stop();
@@ -204,6 +206,7 @@ public class CommandActivity extends Activity implements RecognitionListener {
         finish();
     }
     private void runCommand(){
+        int version=++commandVersion;
         if(cloud!=null){halt();status.setText("Stopped");return;}
         stopMic();
         String text=input.getText().toString().trim();
@@ -212,12 +215,13 @@ public class CommandActivity extends Activity implements RecognitionListener {
         String query=WebTask.query(text);
         if(query!=null){halt();BrowserActivity.open(this,query);finish();return;}
         if(Plan.matches(text)){halt();operator.start(text);return;}
-        boolean matched;
-        try{matched=!DeviceActions.supports(text)&&text.length()<=80&&!DeviceActions.find(this,text,false).isEmpty();}
-        catch(RuntimeException unavailable){halt();status.setText("Unable to check installed apps.");return;}
-        if(matched){
+        if(DeviceActions.kind(text).equals("launch")){
             halt();
-            DeviceActions.execute(this,"open "+text,reply->{status.setText(reply);input.setText("");});
+            int ticket=commandVersion;
+            DeviceActions.lookup(this,DeviceActions.launchTarget(text),true,matches->{
+                if(ticket!=commandVersion||isDestroyed()||isFinishing()||!text.equals(input.getText().toString().trim()))return;
+                DeviceActions.present(this,matches,reply->{status.setText(reply);input.setText("");});
+            });
             return;
         }
         if(DeviceActions.supports(text)){
@@ -226,6 +230,17 @@ public class CommandActivity extends Activity implements RecognitionListener {
             return;
         }
         if(operator!=null)operator.stop();
+        if(text.length()>80){answerText(text);return;}
+        DeviceActions.lookup(this,text,false,matches->{
+            if(version!=commandVersion||isFinishing()||isDestroyed()||listening||
+                    !text.equals(input.getText().toString().trim()))return;
+            if(matches==null){halt();status.setText("Unable to check installed apps.");return;}
+            if(matches.isEmpty()){answerText(text);return;}
+            halt();
+            DeviceActions.present(this,matches,reply->{status.setText(reply);input.setText("");});
+        });
+    }
+    private void answerText(String text){
         if(ai!=null&&ai.isChecked()){askCloud(text);return;}
         String key=text.toLowerCase(Locale.ROOT).replaceAll("[.?!]+$","").trim();
         switch(key){
@@ -239,6 +254,7 @@ public class CommandActivity extends Activity implements RecognitionListener {
     }
     private void listen(){
         if(listening||cloud!=null||isFinishing()||isDestroyed())return;
+        commandVersion++;
         loop.removeCallbacksAndMessages(null);
         if(voice!=null)voice.stop();
         if(checkSelfPermission(Manifest.permission.RECORD_AUDIO)!=PackageManager.PERMISSION_GRANTED){

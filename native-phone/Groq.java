@@ -16,7 +16,8 @@ final class Groq {
     private static final String ALIAS="mochi.groq.v1";
     private final SharedPreferences prefs;
     private static int revision;
-    private static Groq current;
+    private static final java.util.concurrent.atomic.AtomicReference<Groq> current=
+        new java.util.concurrent.atomic.AtomicReference<>();
     private volatile HttpsURLConnection socket;
     private volatile boolean stopped;
     Groq(Context context){prefs=context.getSharedPreferences("private_groq",Context.MODE_PRIVATE);}
@@ -57,7 +58,8 @@ final class Groq {
                 default:throw new IllegalArgumentException();
             }
             revision++;
-            if(current!=null)current.cancel();
+            Groq active=current.get();
+            if(active!=null)active.cancel();
             if(!edit.commit())throw new IOException();
         }
     }
@@ -75,9 +77,8 @@ final class Groq {
     }
     void ask(String prompt,String tone,Listener listener){ask(prompt,tone,false,listener);}
     void ask(String prompt,String tone,boolean web,Listener listener){
-        synchronized(Groq.class){
-            if(current!=null){listener.finish("","Finish the current Groq reply first.");return;}
-            current=this;
+        if(!current.compareAndSet(null,this)){
+            listener.finish("","Finish the current Groq reply first.");return;
         }
         new Thread(()->{
             String error="Cannot unlock Groq. Save your key again.";
@@ -87,6 +88,7 @@ final class Groq {
                 int version;
                 JSONArray history;
                 synchronized(Groq.class){
+                    if(stopped)throw new IOException();
                     version=revision;
                     token=read("token");
                     history=!web&&remember()&&prefs.contains("history")?new JSONArray(read("history")):new JSONArray();
@@ -160,7 +162,7 @@ final class Groq {
                 if(stopped)error="Stopped.";
             }finally{
                 if(socket!=null)socket.disconnect();
-                synchronized(Groq.class){current=null;}
+                current.compareAndSet(this,null);
                 listener.finish(reply.toString(),error);
             }
         },"MochiGroq").start();

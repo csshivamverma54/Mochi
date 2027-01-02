@@ -1,6 +1,9 @@
 package codes.nexoraai.mochi;
 
 import android.app.Activity;
+import android.content.Context;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ExecutorService;
 import android.media.AudioManager;
 import android.view.KeyEvent;
 import android.net.Uri;
@@ -21,13 +24,29 @@ import java.util.Map;
 final class DeviceActions {
     interface Result { void done(String message); }
 
-    static Map<String,String> find(Activity activity,String name,boolean partialAllowed){
+    private static final ExecutorService discovery=Executors.newSingleThreadExecutor();
+    interface Lookup { void complete(Map<String,String> apps); }
+
+    static void lookup(Activity activity,String name,boolean partial,Lookup callback){
+        Context context=activity.getApplicationContext();
+        discovery.execute(()->{
+            try{
+                Map<String,String> apps=find(context,name,partial);
+                activity.runOnUiThread(()->callback.complete(apps));
+            }catch(RuntimeException unavailable){
+                activity.runOnUiThread(()->callback.complete(null));
+            }
+        });
+    }
+
+    static Map<String,String> find(Context activity,String name,boolean partialAllowed){
             String target=AppNames.key(name);
             PackageManager pm = activity.getPackageManager();
             Intent discover = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER);
             Map<String, String> exact = new LinkedHashMap<>();
             Map<String, String> partial = new LinkedHashMap<>();
             for (ResolveInfo info : pm.queryIntentActivities(discover, 0)) {
+                if(info==null||info.activityInfo==null||info.activityInfo.packageName==null)continue;
                 String pkg = info.activityInfo.packageName;
                 if (pkg.equals(activity.getPackageName())) continue;
                 String label;
@@ -40,6 +59,11 @@ final class DeviceActions {
             return exact.isEmpty()?partial:exact;
     }
 
+    static String kind(String input){return DeviceRules.kind(normalize(input));}
+    static String launchTarget(String input){
+        String text=normalize(input);
+        return text.substring(text.indexOf(' ')+1);
+    }
     static boolean supports(String input) {
         String text = normalize(input);
         return !DeviceRules.kind(text).isEmpty();
@@ -156,11 +180,16 @@ final class DeviceActions {
                 result.done(percent >= 0 && percent <= 100 ? "Battery is at " + percent + "%." : "Battery reading unavailable.");
                 return;
             }
-            String target = text.substring(text.indexOf(' ') + 1);
-            PackageManager pm=activity.getPackageManager();
-            Map<String,String> matches;
-            try{matches=find(activity,target,true);}
-            catch(RuntimeException unavailable){result.done("Unable to check installed apps.");return;}
+            String target = launchTarget(text);
+            lookup(activity,target,true,matches->present(activity,matches,result));
+        });
+    }
+
+    static void present(Activity activity,Map<String,String> matches,Result result){
+            if(activity.isDestroyed()||activity.isFinishing()||!activity.hasWindowFocus()){
+                result.done("Mochi is no longer active.");return;
+            }
+            if(matches==null){result.done("Unable to check installed apps.");return;}
             if(matches.isEmpty()){result.done("No matching launchable app. Try its full name.");return;}
             if(matches.size()>1){
                 String[] packages=matches.keySet().toArray(new String[0]);
@@ -174,7 +203,6 @@ final class DeviceActions {
             }
             String pkg=matches.keySet().iterator().next();
             launch(activity,pkg,matches.get(pkg),result);
-        });
     }
     private static void launch(Activity activity,String pkg,String label,Result result){
             PackageManager pm=activity.getPackageManager();

@@ -4,6 +4,10 @@ import static org.junit.Assert.*;
 import org.junit.Test;
 
 public class MochiUnitTest {
+    @Test public void agentRules(){AgentCheck.main(new String[0]);}
+    @Test public void appCommands(){AppCheck.main(new String[0]);}
+    @Test public void clockCommands(){ClockCheck.main(new String[0]);}
+    @Test public void browserRules(){WebCheck.main(new String[0]);}
     @Test public void clockBoundaries() {
         assertEquals(0, ClockRequest.parse("alarm at 12 am").value);
         assertEquals(720, ClockRequest.parse("alarm at 12 pm").value);

@@ -22,18 +22,37 @@ public class MochiUiTest {
         try(ActivityScenario<CommandActivity> screen=ActivityScenario.launch(intent)){
             onView(withText("Run")).perform(scrollTo(),click());
             onView(withText("Enter a command first.")).check(matches(isDisplayed()));
-            onView(withHint("Speak or type a command")).perform(replaceText("hello"),closeSoftKeyboard());
+            onView(withHint("Speak or type a command")).perform(replaceText("open browser"),closeSoftKeyboard());
             screen.recreate();
-            onView(withHint("Speak or type a command")).check(matches(withText("hello")));
+            onView(withHint("Speak or type a command")).check(matches(withText("open browser")));
             onView(withText("Run")).perform(scrollTo(),click());
-            onView(withText("Hi! I’m here. What can I help with?")).check(matches(isDisplayed()));
+            onView(withText("Mochi Browser")).check(matches(isDisplayed()));
+            onView(withText("Close")).perform(click());
+        }
+    }
+
+    @Test public void permissionDenialKeepsTypingAvailable() {
+        Context context=InstrumentationRegistry.getInstrumentation().getTargetContext();
+        Intent intent=new Intent(context,CommandActivity.class).putExtra("floating",true);
+        try(ActivityScenario<CommandActivity> screen=ActivityScenario.launch(intent)){
+            screen.onActivity(a->a.onRequestPermissionsResult(12,
+                new String[]{android.Manifest.permission.RECORD_AUDIO},
+                new int[]{android.content.pm.PackageManager.PERMISSION_DENIED}));
+            screen.recreate();
+            onView(withText("Open app permissions")).perform(scrollTo()).check(matches(isDisplayed()));
+            onView(withHint("Speak or type a command")).perform(scrollTo(),replaceText("help"),closeSoftKeyboard());
+            onView(withText("help")).check(matches(isDisplayed()));
         }
     }
 
     @Test public void browserRecreationDoesNotReplayLaunch() {
-        try(ActivityScenario<BrowserActivity> screen=ActivityScenario.launch(BrowserActivity.class)){
+        Context context=InstrumentationRegistry.getInstrumentation().getTargetContext();
+        Intent intent=new Intent(context,BrowserActivity.class).putExtra("query","http://original.example.org");
+        try(ActivityScenario<BrowserActivity> screen=ActivityScenario.launch(intent)){
+            onView(withText("Use a public HTTPS address.")).check(matches(isDisplayed()));
             onView(withHint("Search or enter an HTTPS address")).perform(replaceText("http://example.org"),closeSoftKeyboard());
             screen.recreate();
+            onView(withText("Ready. Tap Go to retry.")).check(matches(isDisplayed()));
             onView(withText("http://example.org")).check(matches(isDisplayed()));
             onView(withText("Go")).perform(click());
             onView(withText("Use a public HTTPS address.")).check(matches(isDisplayed()));
