@@ -30,7 +30,9 @@ final class DeviceActions {
             for (ResolveInfo info : pm.queryIntentActivities(discover, 0)) {
                 String pkg = info.activityInfo.packageName;
                 if (pkg.equals(activity.getPackageName())) continue;
-                String label = info.loadLabel(pm).toString();
+                String label;
+                try{label=info.loadLabel(pm).toString();}
+                catch(RuntimeException removed){continue;}
                 String lower = AppNames.key(label);
                 if (lower.equals(target)) exact.put(pkg, label);
                 else if (partialAllowed && target.length()>=2 && lower.contains(target)) partial.put(pkg, label);
@@ -156,7 +158,9 @@ final class DeviceActions {
             }
             String target = text.substring(text.indexOf(' ') + 1);
             PackageManager pm=activity.getPackageManager();
-            Map<String,String> matches=find(activity,target,true);
+            Map<String,String> matches;
+            try{matches=find(activity,target,true);}
+            catch(RuntimeException unavailable){result.done("Unable to check installed apps.");return;}
             if(matches.isEmpty()){result.done("No matching launchable app. Try its full name.");return;}
             if(matches.size()>1){
                 String[] packages=matches.keySet().toArray(new String[0]);

@@ -25,6 +25,7 @@ public class CommandActivity extends Activity implements RecognitionListener {
     private Operator operator;
     private CheckBox hands;
     private final android.os.Handler loop=new android.os.Handler(android.os.Looper.getMainLooper());
+    private final Runnable micTimeout=()->{if(listening)onError(SpeechRecognizer.ERROR_SPEECH_TIMEOUT);};
     private boolean wake(){return hands!=null&&hands.isChecked();}
     private void again(){
         loop.removeCallbacksAndMessages(null);
@@ -68,6 +69,7 @@ public class CommandActivity extends Activity implements RecognitionListener {
         });
     }
     private void halt(){
+        loop.removeCallbacksAndMessages(null);
         if(hands!=null)hands.setChecked(false);
         if(operator!=null)operator.stop();
         stopMic();stopCloud();
@@ -85,7 +87,7 @@ public class CommandActivity extends Activity implements RecognitionListener {
         hint.setText(client.remember()?"Sends text and six recent exchanges to Groq.":"Sends only this request to Groq.");
         box.addView(hint);
         ai.setOnCheckedChangeListener((b,enabled)->{
-            stopMic();stopCloud();
+            halt();
             send.setText(enabled?"Ask Groq":"Run");
             status.setText(enabled?"Talk sends one transcript to Groq. Responses are read aloud.":"Local commands");
             if(enabled&&voice==null)voice=new android.speech.tts.TextToSpeech(this,code->{
@@ -126,7 +128,11 @@ public class CommandActivity extends Activity implements RecognitionListener {
                     input.setText("");
                     if(voiceReady){
                         int limit=android.speech.tts.TextToSpeech.getMaxSpeechInputLength()-16;
-                        for(int i=0;i<reply.length();i+=limit)voice.speak(reply.substring(i,Math.min(reply.length(),i+limit)),1,null,i+limit>=reply.length()?"last":"part");
+                        for(int i=0;i<reply.length();i+=limit){
+                            if(voice.speak(reply.substring(i,Math.min(reply.length(),i+limit)),1,null,i+limit>=reply.length()?"last":"part")<0){
+                                voice.stop();again();break;
+                            }
+                        }
                     }
                 }
             });}
@@ -180,7 +186,7 @@ public class CommandActivity extends Activity implements RecognitionListener {
         finish();
     }
     private void runCommand(){
-        if(cloud!=null){stopCloud();status.setText("Stopped");return;}
+        if(cloud!=null){halt();status.setText("Stopped");return;}
         stopMic();
         String text=input.getText().toString().trim();
         if(text.isEmpty()){status.setText("Enter a command first.");return;}
@@ -188,7 +194,10 @@ public class CommandActivity extends Activity implements RecognitionListener {
         String query=WebTask.query(text);
         if(query!=null){halt();BrowserActivity.open(this,query);finish();return;}
         if(Plan.matches(text)){halt();operator.start(text);return;}
-        if(!DeviceActions.supports(text)&&text.length()<=80&&!DeviceActions.find(this,text,false).isEmpty()){
+        boolean matched;
+        try{matched=!DeviceActions.supports(text)&&text.length()<=80&&!DeviceActions.find(this,text,false).isEmpty();}
+        catch(RuntimeException unavailable){halt();status.setText("Unable to check installed apps.");return;}
+        if(matched){
             halt();
             DeviceActions.execute(this,"open "+text,reply->{status.setText(reply);input.setText("");});
             return;
@@ -211,6 +220,8 @@ public class CommandActivity extends Activity implements RecognitionListener {
         input.selectAll();again();
     }
     private void listen(){
+        if(listening||cloud!=null||isFinishing()||isDestroyed())return;
+        loop.removeCallbacksAndMessages(null);
         if(voice!=null)voice.stop();
         if(checkSelfPermission(Manifest.permission.RECORD_AUDIO)!=PackageManager.PERMISSION_GRANTED){
             requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO},12);return;
@@ -220,12 +231,24 @@ public class CommandActivity extends Activity implements RecognitionListener {
             .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
             .putExtra(RecognizerIntent.EXTRA_LANGUAGE,getIntent().getStringExtra("language"));
         try{
-            if(!SpeechRecognizer.isRecognitionAvailable(this)){startActivityForResult(i,42);return;}
+            if(!wake()&&!SpeechRecognizer.isRecognitionAvailable(this)){startActivityForResult(i,42);return;}
             recognizer=wake()&&android.os.Build.VERSION.SDK_INT>=31?SpeechRecognizer.createOnDeviceSpeechRecognizer(this):SpeechRecognizer.createSpeechRecognizer(this);
-            recognizer.setRecognitionListener(this);
+            final SpeechRecognizer session=recognizer;
+            recognizer.setRecognitionListener(new RecognitionListener(){
+                public void onReadyForSpeech(Bundle b){if(session==recognizer)CommandActivity.this.onReadyForSpeech(b);}
+                public void onResults(Bundle b){if(session==recognizer)CommandActivity.this.onResults(b);}
+                public void onError(int error){if(session==recognizer)CommandActivity.this.onError(error);}
+                public void onEndOfSpeech(){if(session==recognizer)CommandActivity.this.onEndOfSpeech();}
+                public void onBeginningOfSpeech(){}
+                public void onRmsChanged(float rms){}
+                public void onBufferReceived(byte[] data){}
+                public void onPartialResults(Bundle b){}
+                public void onEvent(int type,Bundle b){}
+            });
             listening=true;mic.setText("Stop");status.setText("Starting microphone…");
+            loop.postDelayed(micTimeout,30000);
             recognizer.startListening(i);
-        }catch(Exception ex){stopMic();status.setText("Enable Android speech recognition or type below.");}
+        }catch(Exception ex){halt();status.setText("Enable Android speech recognition or type below.");}
     }
     @Override public void onRequestPermissionsResult(int code,String[] names,int[] results){
         super.onRequestPermissionsResult(code,names,results);
@@ -244,13 +267,16 @@ public class CommandActivity extends Activity implements RecognitionListener {
     }
     private void stopMic(){
         listening=false;mic.setText("Talk");
-        if(recognizer!=null){recognizer.destroy();recognizer=null;}
+        loop.removeCallbacks(micTimeout);
+        SpeechRecognizer previous=recognizer;
+        recognizer=null;
+        if(previous!=null)previous.destroy();
     }
     @Override protected void onStop(){if(floating)ScreenAgent.granted=null;halt();super.onStop();}
     private void received(ArrayList<String> words){
         stopMic();
-        if(words==null||words.isEmpty()){status.setText("Please try again.");return;}
-        if(words.get(0).length()>500){status.setText("Please use a shorter phrase.");return;}
+        if(words==null||words.isEmpty()||words.get(0)==null||words.get(0).trim().isEmpty()){status.setText("Please try again.");again();return;}
+        if(words.get(0).length()>500){halt();status.setText("Please use a shorter phrase.");return;}
         String heard=words.get(0).trim();
         if(wake()){
             if(!heard.matches("(?i)^hey mochi[, ]+.+")){status.setText("Waiting for Hey Mochi…");again();return;}
@@ -259,7 +285,7 @@ public class CommandActivity extends Activity implements RecognitionListener {
         }
         input.setText(heard);runCommand();
     }
-    public void onResults(Bundle b){if(listening)received(b.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION));}
+    public void onResults(Bundle b){if(listening)received(b==null?null:b.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION));}
     public void onError(int code){
         if(!listening)return;
         stopMic();

@@ -24,8 +24,10 @@ public class PhonePlugin extends Plugin {
     @PluginMethod public void practice(PluginCall call){getActivity().runOnUiThread(()->{getActivity().startActivity(new Intent(getActivity(),Practice.class));call.resolve();});}
     @PluginMethod public void appMatch(PluginCall call){
         String name=call.getString("name","").trim();
+        try{
         boolean found=!name.isEmpty()&&name.length()<=80&&!DeviceActions.find(getActivity(),name,false).isEmpty();
         call.resolve(new JSObject().put("found",found));
+        }catch(RuntimeException unavailable){call.reject("Unable to check installed apps.");}
     }
     @PluginMethod public void deviceCommand(PluginCall call){
         String text=call.getString("text","");

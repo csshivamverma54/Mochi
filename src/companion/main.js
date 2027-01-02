@@ -68,6 +68,7 @@ function fitWindow() {
   })
 }
 function togglePanel(next) {
+  phoneVoice?.invalidate()
   if (panel === "chat") { stopVoice(); propose("") }
   panel = panel === next ? null : next
   $('#chat-panel').hidden = panel !== 'chat'

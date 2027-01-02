@@ -81,17 +81,32 @@ final class Operator {
                 args.putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE,s.substring(5));
             }else if(lower.startsWith("scroll "))action=lower.endsWith("down")?AccessibilityNodeInfo.ACTION_SCROLL_FORWARD:AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD;
             if(!n.performAction(action,args))throw new IllegalStateException("Android rejected the action.");
-            handler.postDelayed(()->{
-                try{
-                    ScreenAgent.ViewState next=fresh();
-                    boolean typed=lower.startsWith("type ");
-                    if(typed&&!next.labels.contains(s.substring(5)))throw new IllegalStateException("Could not verify typing.");
-                    boolean changed=!next.labels.equals(view.labels);
-                    if(!typed&&!changed&&index+1<steps.length&&!steps[index+1].toLowerCase(Locale.ROOT).startsWith("expect "))
-                        throw new IllegalStateException("No visible change. Stopping before the next action.");
-                    advance(typed?"Text verified.":changed?"Screen changed.":"Action accepted. Check the result.");
-                }catch(RuntimeException ex){fail(ex);}
-            },750);
+            // Retry observations only. Never repeat a dispatched action.
+            handler.postDelayed(()->verify(view,n,s,0),350);
+        }catch(RuntimeException e){fail(e);}
+    }
+    private void verify(ScreenAgent.ViewState before,AccessibilityNodeInfo target,String step,int attempt){
+        if(!running)return;
+        try{
+            ScreenAgent.ViewState next=fresh();
+            boolean typed=step.toLowerCase(Locale.ROOT).startsWith("type ");
+            boolean verified=false;
+            if(typed){
+                for(AccessibilityNodeInfo node:next.nodes){
+                    if(node.equals(target)&&node.isVisibleToUser()&&node.isEditable()&&!node.isPassword()
+                            &&node.getText()!=null&&step.substring(5).contentEquals(node.getText())){
+                        verified=true;break;
+                    }
+                }
+            }else verified=!next.labels.equals(before.labels);
+            if(!verified&&attempt<4){
+                handler.postDelayed(()->verify(before,target,step,attempt+1),400);
+                return;
+            }
+            if(typed&&!verified)throw new IllegalStateException("Could not verify the edited field.");
+            if(!verified&&index+1<steps.length&&!steps[index+1].toLowerCase(Locale.ROOT).startsWith("expect "))
+                throw new IllegalStateException("No visible change. Stopping before the next action.");
+            advance(typed?"Text verified.":verified?"Screen changed.":"Action accepted. Check the result.");
         }catch(RuntimeException e){fail(e);}
     }
     private void fail(RuntimeException e){running=false;status.setText("Stopped at step "+(index+1)+". "+e.getMessage());}

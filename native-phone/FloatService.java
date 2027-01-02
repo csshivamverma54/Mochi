@@ -55,9 +55,11 @@ public class FloatService extends Service {
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE|WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,PixelFormat.TRANSLUCENT);
             params.gravity=Gravity.TOP|Gravity.LEFT;params.x=dp(12);params.y=dp(160);
             face.setContentDescription("Give Mochi a command");
-            face.setOnClickListener(v->startActivity(new Intent(this,CommandActivity.class)
+            face.setOnClickListener(v->{try{startActivity(new Intent(this,CommandActivity.class)
                 .putExtra("floating",true).putExtra("language",intent.getStringExtra("language"))
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_SINGLE_TOP)));
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_SINGLE_TOP));}
+                catch(RuntimeException e){Toast.makeText(this,"Open Mochi and restart Float.",Toast.LENGTH_SHORT).show();}
+            });
             face.setOnTouchListener(new View.OnTouchListener(){
                 float startX,startY;int px,py;boolean moved;
                 public boolean onTouch(View v,MotionEvent e){
@@ -69,7 +71,7 @@ public class FloatService extends Service {
                             if(moved){
                                 params.x=Math.max(0,Math.min(px+(int)dx,getResources().getDisplayMetrics().widthPixels-params.width));
                                 params.y=Math.max(0,Math.min(py+(int)dy,getResources().getDisplayMetrics().heightPixels-params.height));
-                                if(bubble.isAttachedToWindow())wm.updateViewLayout(bubble,params);
+                                updatePosition();
                             }break;
                         case MotionEvent.ACTION_UP:if(!moved)v.performClick();break;
                     }
@@ -80,10 +82,22 @@ public class FloatService extends Service {
         }catch(Exception e){stopSelf();}
         return START_NOT_STICKY;
     }
+    private void updatePosition(){
+        if(bubble==null||!bubble.isAttachedToWindow())return;
+        try{wm.updateViewLayout(bubble,params);}
+        catch(IllegalArgumentException|SecurityException e){stopSelf();}
+    }
+    @Override public void onConfigurationChanged(android.content.res.Configuration config){
+        super.onConfigurationChanged(config);
+        if(params==null)return;
+        params.x=Math.max(0,Math.min(params.x,getResources().getDisplayMetrics().widthPixels-params.width));
+        params.y=Math.max(0,Math.min(params.y,getResources().getDisplayMetrics().heightPixels-params.height));
+        updatePosition();
+    }
     public void onDestroy(){
         active=false;
         if(animation!=null)animation.cancel();
-        if(bubble!=null&&bubble.isAttachedToWindow())wm.removeView(bubble);
+        try{if(bubble!=null&&bubble.isAttachedToWindow())wm.removeView(bubble);}catch(IllegalArgumentException detached){}
         stopForeground(true);super.onDestroy();
     }
 }

@@ -125,7 +125,7 @@ export function setupPhone({message,portrait,local,react,ask,cancel,busy}){
   }).catch(()=>{})
   async function groq(text,aloud){
     if(current){bridge.groqStop().catch(()=>{});return}
-    if(busy()||listening&&!aloud||!text){report('Enter a question or finish the current turn.');return}
+    if(deviceBusy||busy()||listening&&!aloud||!text){report('Enter a question or finish the current turn.');return}
     stop()
     $('chat-input').value=''
     message('user',text)
@@ -185,11 +185,23 @@ export function setupPhone({message,portrait,local,react,ask,cancel,busy}){
     bridge.browse({query}).catch(()=>report('Unable to open Mochi Browser.'))
   }
   web.onclick=()=>browse($('chat-input').value.trim())
+  let revision=0
+  function invalidate(){revision++}
+  $('chat-input').addEventListener('input',invalidate)
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)invalidate()})
   async function byName(text,aloud=false){
     if(!text||text.length>80||/^(note|notes|focus|help|time|date|clear notes|stop focus)( |$)/i.test(text))return false
+    const start=revision
     deviceBusy=true
     let found=false
-    try{found=(await bridge.appMatch({name:text})).found}catch{}finally{deviceBusy=false}
+    try{found=(await bridge.appMatch({name:text})).found}
+    catch(e){
+      if(e.code!=='UNIMPLEMENTED'){
+        report('App lookup failed. Retry or select Ask Groq directly.')
+        return true
+      }
+    }finally{deviceBusy=false}
+    if(start!==revision||document.hidden)return true
     if(!found)return false
     if(!aloud&&$('chat-input').value.trim()!==text)return true
     return device('open '+text,aloud)
@@ -208,6 +220,8 @@ export function setupPhone({message,portrait,local,react,ask,cancel,busy}){
     }
     if(!isDeviceCommand(text))return false
     if(deviceBusy||current||busy()){report('Finish the current request first.');return true}
+    const original=$('chat-input').value
+    const start=revision
     deviceBusy=true
     if(!shortcut)$('chat-input').value=''
     $('device-result').textContent='Working…'
@@ -218,7 +232,13 @@ export function setupPhone({message,portrait,local,react,ask,cancel,busy}){
       $('device-result').textContent=reply.text
       report(reply.text)
       if(aloud&&!document.hidden)await say(reply.text)
-    }).catch(e=>{const error=e.message||'Device command unavailable.';$('device-result').textContent=error;report(error)})
+    }).catch(e=>{
+      const error=e.message||'Device command unavailable.'
+      if(!shortcut&&start===revision&&!$('chat-input').value)$('chat-input').value=original
+      $('device-result').textContent=error
+      message('assistant',error)
+      report(error)
+    })
       .finally(()=>deviceBusy=false)
     return true
   }
@@ -250,11 +270,11 @@ export function setupPhone({message,portrait,local,react,ask,cancel,busy}){
     $('interrupt').hidden=false
     report('Speaking · tap to stop')
     try{await bridge.speak({id,text,rate:Number($('speed').value)||1,language:$('language').value})}
-    catch(e){idle();report(e.message)}
+    catch(e){if(speaking===id){idle();report(e.message)}}
   }
   async function listen(mode){
     if(speaking||busy()){cancel();idle();return}
-    if(listening)return
+    if(listening||deviceBusy||current)return
     if($('chat-input').value.trim()){report('Finish the draft in Chat first.');return}
     if(!localStorage.getItem('phone.speech')){
       if(!confirm('Android speech recognition may process audio online. Tap to talk runs local commands. Dictate lets you review text. Speak to AI sends one phrase to Ollama. Talk to Groq sends one transcript to Groq.'))return
@@ -318,5 +338,5 @@ export function setupPhone({message,portrait,local,react,ask,cancel,busy}){
   document.addEventListener('visibilitychange',receive)
   window.addEventListener('focus',receive)
   receive()
-  return {say,stop,route,hint,device,byName,pending:()=>!!current||deviceBusy}
+  return {say,stop,route,hint,device,byName,invalidate,pending:()=>!!current||deviceBusy}
 }

@@ -9,8 +9,8 @@ import java.util.*;
 public class ScreenAgent extends AccessibilityService {
     static ScreenAgent active;
     @Override protected void onServiceConnected(){active=this;}
-    @Override public void onDestroy(){if(active==this)active=null;super.onDestroy();}
-    public void onInterrupt(){}
+    @Override public void onDestroy(){if(active==this){active=null;granted=null;}super.onDestroy();}
+    public void onInterrupt(){granted=null;}
     public void onAccessibilityEvent(AccessibilityEvent e){} // No event collection.
     private static final Set<String> supported=new HashSet<>(Arrays.asList(
         "com.google.android.youtube","org.wikipedia","com.google.android.calculator",

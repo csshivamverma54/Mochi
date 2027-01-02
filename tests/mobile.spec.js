@@ -256,3 +256,47 @@ test('bare installed name launches locally while clicks stay out of Groq',async(
   await expect(page.locator('#messages')).toContainText('floating Mochi panel')
   expect(await page.evaluate(()=>window.launched)).toEqual([['deviceCommand','open YouTube']])
 })
+
+test('a slow launcher lookup cannot submit a changed or closed draft',async({page})=>{
+  await page.addInitScript(()=>{
+    window.androidBridge={postMessage:()=>{}}
+    window.effects=[]
+    window.Capacitor={
+      PluginHeaders:[{name:'MochiPhone',methods:['appMatch','deviceCommand','groqSettings','groqAsk','takeCommand'].map(name=>({name,rtype:'promise'}))}],
+      nativePromise:async(plugin,method,args)=>{
+        if(method==='appMatch')return new Promise(resolve=>window.release=()=>resolve({found:true}))
+        if(['deviceCommand','groqAsk'].includes(method))window.effects.push(method)
+        return {saved:true,text:''}
+      }
+    }
+    HTMLCanvasElement.prototype.getContext=()=>null
+  })
+  await page.goto('/companion.html')
+  await page.click('#chat-toggle')
+  await page.fill('#chat-input','YouTube')
+  await page.press('#chat-input','Enter')
+  await page.click('#chat-hide')
+  await page.evaluate(()=>window.release())
+  expect(await page.evaluate(()=>window.effects)).toEqual([])
+  await expect(page.locator('#chat-input')).toHaveValue('YouTube')
+})
+
+test('device errors keep the failed command available for retry',async({page})=>{
+  await page.addInitScript(()=>{
+    window.androidBridge={postMessage:()=>{}}
+    window.Capacitor={
+      PluginHeaders:[{name:'MochiPhone',methods:['deviceCommand','takeCommand'].map(name=>({name,rtype:'promise'}))}],
+      nativePromise:async(plugin,method)=>{
+        if(method==='deviceCommand')throw Error('App no longer available')
+        return {text:''}
+      }
+    }
+    HTMLCanvasElement.prototype.getContext=()=>null
+  })
+  await page.goto('/companion.html')
+  await page.click('#chat-toggle')
+  await page.fill('#chat-input','open Camera')
+  await page.press('#chat-input','Enter')
+  await expect(page.locator('#feedback')).toContainText('App no longer available')
+  await expect(page.locator('#chat-input')).toHaveValue('open Camera',{timeout:1000})
+})
