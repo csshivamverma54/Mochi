@@ -100,3 +100,41 @@ test('Groq uses explicit controls for text and voice without sending a key throu
   expect(requests.map(r=>r.text)).toEqual(['Explain ML','How are you?'])
   expect(Object.keys(requests[0]).sort()).toEqual(['id','text','tone'])
 })
+
+test('Enter and send arrow route questions to Groq with consent, even with Ollama on',async({page})=>{
+  await page.setViewportSize({width:360,height:806})
+  await page.addInitScript(()=>{
+    window.androidBridge={postMessage:()=>{}}
+    window.sent=[]
+    window.Capacitor={
+      PluginHeaders:[{name:'MochiPhone',methods:['groqSettings','groqAsk','takeCommand'].map(name=>({name,rtype:'promise'}))}],
+      nativePromise:async(plugin,method,args)=>{
+        if(method==='groqSettings')return {saved:true,memory:false}
+        if(method==='groqAsk'){window.sent.push(args.text);return {text:'Test answer'}}
+        return {text:''}
+      }
+    }
+    HTMLCanvasElement.prototype.getContext=()=>null
+  })
+  await page.goto('/companion.html')
+  await page.click('#settings-toggle')
+  await page.check('#ai')
+  await page.click('#settings-hide')
+  await page.click('#chat-toggle')
+  const input=page.locator('#chat-input')
+  await input.fill('Who was Ashoka')
+  page.once('dialog',d=>d.dismiss())
+  await input.press('Enter')
+  await expect(input).toHaveValue('Who was Ashoka')
+  expect(await page.evaluate(()=>window.sent)).toEqual([])
+  await page.check('#use-groq')
+  page.once('dialog',d=>d.accept())
+  await page.click('#chat-form button')
+  await expect(page.locator('#messages')).toContainText('Test answer')
+  await input.fill('note private')
+  await input.press('Enter')
+  await expect(page.locator('#messages')).toContainText('Saved your note')
+  await input.fill('When did he rule?')
+  await input.press('Enter')
+  expect(await page.evaluate(()=>window.sent)).toEqual(['Who was Ashoka','When did he rule?'])
+})

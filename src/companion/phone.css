@@ -61,3 +61,6 @@ body.phone.sky{padding:0}
 .sky #settings-panel summary{color:#51458c;padding:13px 0;font-size:15px}
 .sky #settings-panel details>*:not(summary){margin-bottom:8px}
 .sky #settings-panel input[type=url]{width:100%}
+.sky .groq-route{display:flex;align-items:center;gap:8px;flex-basis:100%;color:#e1dbff;font-size:13px;line-height:1.35}
+.sky .groq-route input{flex:none;accent-color:#bcb1ff}
+.sky #groq-send{background:#ddd6ff;color:#2e2647}

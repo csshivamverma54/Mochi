@@ -91,7 +91,7 @@ export function createLocalAssistant({ storage, now = () => Date.now() } = {}) {
       notes.push(note)
       return result(writeJSON(storage, NOTES_KEY, notes) ? 'Saved your note on this device.' : 'Note added for this session. Local storage is unavailable.', 'happy')
     }
-    return result('Enter runs local commands. Try help, or enable local AI in Settings and use Ask AI.', 'confused')
+    return { ...result('Enter runs local commands. Try help, or enable local AI in Settings and use Ask AI.', 'confused'), unknown:true }
   }
   return { handle, tick, remainingSeconds, get notes() { return [...notes] } }
 }

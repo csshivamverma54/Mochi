@@ -65,11 +65,43 @@ export function setupPhone({message,portrait,local,react,ask,cancel,busy}){
   actions.hidden=true
   actions.innerHTML='<button id="groq-send">Ask Groq</button><button id="groq-talk">Talk to Groq</button>'
   $('chat-form').before(actions)
-  let current=null
+  $('ask').textContent='Ask Ollama'
+  $('talk').textContent='Speak to Ollama'
+  $('ai').parentElement.firstChild.textContent='Enable Ollama'
+  const routeLabel=document.createElement('label')
+  routeLabel.className='groq-route'
+  routeLabel.innerHTML='<input type="checkbox" id="use-groq" checked> Send questions to Groq · commands stay local'
+  actions.prepend(routeLabel)
+  const enabled=()=>!actions.hidden&&$('use-groq').checked
+  function updateRoute(){
+    $('chat-input').placeholder=enabled()?'Ask Groq or type a command':'Local command'
+    $('chat-form').querySelector('button').setAttribute('aria-label',enabled()?'Send question to Groq or run command':'Run local command')
+  }
+  $('use-groq').onchange=updateRoute
+  let current=null,approved=false
+  function route(text){
+    if(!enabled())return 'local'
+    if(!approved){
+      approved=confirm('Use Groq for questions sent with Enter or ↑ this session? Unrecognized commands also go to Groq. Notes, focus timers and other recognized commands stay local. Cancel keeps this draft and switches to local commands.')
+      if(!approved){
+        $('use-groq').checked=false
+        updateRoute()
+        return 'keep'
+      }
+    }
+    if(busy()||listening){report('Finish the current turn first.');return 'keep'}
+    groq(text,false)
+    return 'sent'
+  }
+  function hint(){
+    return actions.hidden?'Try help for commands, or add a key in Settings → Groq AI.':'For questions, type in Chat and tap Ask Groq. Use help for local commands.'
+  }
   async function configure(action){
     try{
       const state=await bridge.groqSettings({action})
       actions.hidden=!state.saved
+      if(action==='remove'||action==='save')approved=false
+      updateRoute()
       $('groq-save').textContent=state.saved?'Replace key':'Add key'
       $('groq-memory').checked=state.memory
       $('groq-remove').disabled=$('groq-memory').disabled=$('groq-clear').disabled=!state.saved
@@ -217,5 +249,5 @@ export function setupPhone({message,portrait,local,react,ask,cancel,busy}){
   document.addEventListener('visibilitychange',receive)
   window.addEventListener('focus',receive)
   receive()
-  return {say,stop}
+  return {say,stop,route,hint,pending:()=>!!current}
 }

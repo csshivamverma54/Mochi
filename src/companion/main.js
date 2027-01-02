@@ -92,10 +92,17 @@ function refreshFocus() {
   refreshState()
   if (active !== old) fitWindow()
 }
-function submit(raw) {
+function submit(raw, fromComposer=false) {
   if (!raw.trim()) return
-  addMessage('user', raw.trim())
   const response = assistant.handle(raw)
+  if(response.unknown && phoneVoice){
+    if(fromComposer){
+      const destination=phoneVoice.route(raw.trim())
+      if(destination!=='local')return false
+    }
+    response.text=phoneVoice.hint()
+  }
+  addMessage('user', raw.trim())
   addMessage('assistant', response.text)
   // Keep the compact bubble concise; complete replies stay in the conversation.
   const short = response.text.length > 104 ? 'I’ve put the details in our conversation.' : response.text
@@ -128,7 +135,8 @@ $('#chat-form').onsubmit = e => {
   e.preventDefault()
   const input = $('#chat-input')
   if (!input.value.trim()) return
-  submit(input.value)
+  if(phoneVoice?.pending())return
+  if(submit(input.value,true)===false)return
   input.value = ''
   input.focus()
 }
@@ -193,7 +201,7 @@ function resetAI(cancelOnly = false) {
   if (cancelOnly === true) dialogue.cancel()
   else dialogue.reset()
   busy = false
-  $('#ask').textContent = 'Ask AI'
+  $('#ask').textContent = phoneVoice?'Ask Ollama':'Ask AI'
   feedback.textContent = cancelOnly === true ? 'Reply stopped.' : 'AI context cleared. Visible messages remain.'
   character?.express('normal', 0)
 }
@@ -204,7 +212,7 @@ $('#ai').onchange = () => {
   const enabled = $('#ai').checked
   $('#talk').hidden = $('#model-row').hidden = $('#ask').hidden = $('#forget').hidden = !enabled
   $('#mode-label').textContent = enabled ? 'Local commands + AI' : 'Local companion'
-  feedback.textContent = enabled ? 'Enter runs commands. Ask AI uses Ollama.' : ''
+  feedback.textContent = enabled ? (phoneVoice ? 'Ollama is enabled separately.' : 'Enter runs commands. Ask AI uses Ollama.') : ''
 }
 $('#ask').onclick = async () => {
   if (busy) return resetAI(true)
@@ -263,7 +271,7 @@ $('#ask').onclick = async () => {
     feedback.textContent = 'No reply. Check Ollama, model name and allowed origin.'
     say('Local commands are still available.','confused')
   } finally {
-    if (id === generation) { busy = false; $('#ask').textContent = 'Ask AI' }
+    if (id === generation) { busy = false; $('#ask').textContent = phoneVoice?'Ask Ollama':'Ask AI' }
   }
 }
 const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition
