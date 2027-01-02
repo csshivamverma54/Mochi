@@ -31,3 +31,9 @@ Goal: a single Android companion with device interaction inspired by OpenSky, pr
 - Existing AI chat, reminders, notes, memory and appearance continue working.
 
 Physical-device validation is required. Native automation cannot guarantee success across every Android app or OS version. Keep both source repos separate until the migrated adapters have passed their tests.
+
+## Phase 2 device controls
+
+Chat, the home microphone and Float share a generated set of command rules. Settings → Device actions includes shortcuts. Media volume changes support one undo in the running process. Playback requests depend on an active media player. Android handles the final clock, app, search and settings screens. The dispatcher reports handoff separately from completion. No accessibility or always-on microphone permission is needed for this phase.
+
+Test on Android with “volume down” then “undo volume”, “set a timer for 2 minutes”, “alarm at 7:30 am”, “open Wi-Fi settings” and “search YouTube for Python”. Verify the Cancel button before approving external actions. Confirm alarms in Clock and remove any test alarms there.

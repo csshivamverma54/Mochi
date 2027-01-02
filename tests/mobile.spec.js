@@ -168,3 +168,23 @@ test('Phantom native device commands take precedence over cloud routing',async({
   await expect.poll(()=>page.evaluate(()=>window.deviceRequests)).toEqual(['open YouTube','Battery level'])
   expect(await page.evaluate(()=>window.cloudRequests)).toEqual([])
 })
+
+test('Android controls preserve drafts and show native results',async({page})=>{
+  await page.setViewportSize({width:360,height:806})
+  await page.addInitScript(()=>{
+    window.androidBridge={postMessage:()=>{}}
+    window.Capacitor={
+      PluginHeaders:[{name:'MochiPhone',methods:['deviceCommand','takeCommand'].map(name=>({name,rtype:'promise'}))}],
+      nativePromise:async(plugin,method,args)=>({text:method==='deviceCommand'?args.text+' done':''})
+    }
+    HTMLCanvasElement.prototype.getContext=()=>null
+  })
+  await page.goto('/companion.html')
+  await page.click('#chat-toggle')
+  await page.fill('#chat-input','private draft')
+  await page.click('#chat-hide')
+  await page.click('#settings-toggle')
+  await page.getByRole('button',{name:'Free storage',exact:true}).click()
+  await expect(page.locator('#device-result')).toHaveText('Free storage done')
+  await expect(page.locator('#chat-input')).toHaveValue('private draft')
+})

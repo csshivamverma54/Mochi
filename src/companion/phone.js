@@ -153,24 +153,35 @@ export function setupPhone({message,portrait,local,react,ask,cancel,busy}){
   $('groq-talk').onclick=()=>{if(confirm('Send one speech transcript to Groq and read the answer aloud?'))listen('groq')}
   group('My Mochi','gear',row('outfit'),row('quality'),row('motion'))
   group('Conversation','chat',row('tone'),row('ai'),advanced,$('semantic').closest('details'))
-  const deviceHelp=document.createElement('p')
-  deviceHelp.textContent='Try “open YouTube” or “battery level” in Chat or Float. Apps open only after you confirm. Device commands stay on your phone.'
+  const deviceHelp=document.createElement('div')
+  deviceHelp.innerHTML=`<p>Tap to run a local control. You can also speak or type these commands in Chat or Float.</p>
+    <div id="phone-controls"></div><output id="device-result" role="status"></output>
+    <details><summary>More voice commands</summary><p>Open YouTube · Go home · Pause music · Previous track · Next track · Set volume to 40% · Open Bluetooth settings · Open display settings · Open sound settings · Timer for 10 minutes · Alarm at 7:30 am · Search Maps for Borivali · Search YouTube for Python</p>
+    <p>Undo restores the last media volume change if the volume is unchanged. Searches open an external app after confirmation.</p></details>`
   group('Device actions','tasks',deviceHelp)
+  for(const command of ['Battery level','Free storage','Volume level','Volume down','Volume up','Undo volume','Open Wi-Fi settings','Open app settings']){
+    const control=document.createElement('button')
+    control.textContent=command
+    control.onclick=()=>device(command,false,true)
+    $('phone-controls').append(control)
+  }
   group('My data','tasks',$('transfer'))
   settings.append($('settings-status'))
   let deviceBusy=false
-  function device(text,aloud=false){
+  function device(text,aloud=false,shortcut=false){
     if(!isDeviceCommand(text))return false
     if(deviceBusy||current||busy()){report('Finish the current request first.');return true}
     deviceBusy=true
-    $('chat-input').value=''
+    if(!shortcut)$('chat-input').value=''
+    $('device-result').textContent='Working…'
     message('user',text)
     report('Running on your phone…')
     bridge.deviceCommand({text}).then(async reply=>{
       message('assistant',reply.text)
+      $('device-result').textContent=reply.text
       report(reply.text)
       if(aloud&&!document.hidden)await say(reply.text)
-    }).catch(e=>report(e.message||'Device command unavailable.'))
+    }).catch(e=>{const error=e.message||'Device command unavailable.';$('device-result').textContent=error;report(error)})
       .finally(()=>deviceBusy=false)
     return true
   }

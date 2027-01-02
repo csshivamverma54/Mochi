@@ -46,3 +46,17 @@ const withCommands=readFileSync(manifest,'utf8')
 if(!withCommands.includes('<!-- Mochi launcher discovery -->'))writeFileSync(manifest,withCommands.replace('<queries>',`<queries>
       <!-- Mochi launcher discovery -->
       <intent><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent>`))
+
+import {rules} from '../src/companion/device.js'
+writeFileSync(java+'DeviceRules.java',`package codes.nexoraai.mochi;
+final class DeviceRules {
+    static String kind(String normalized) {
+${Object.entries(rules).map(([name,re])=>'        if(normalized.matches('+JSON.stringify(re)+'))return "'+name+'";').join('\n')}
+        return "";
+    }
+}
+`)
+const permissions=readFileSync(manifest,'utf8')
+if(!permissions.includes('com.android.alarm.permission.SET_ALARM'))writeFileSync(manifest,permissions.replace('<queries>',`<uses-permission android:name="com.android.alarm.permission.SET_ALARM"/>
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS"/>
+    <queries>`))
