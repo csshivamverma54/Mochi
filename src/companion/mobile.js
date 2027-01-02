@@ -1,31 +1,17 @@
 import {Capacitor} from '@capacitor/core'
-import {seal,unseal,merge} from './transfer.js'
+import {seal,unseal,merge,restoreLocal} from './transfer.js'
 export const mobile=Capacitor.getPlatform()==='android'
 const $=id=>document.getElementById(id)
+import {syncReminders} from './reminders.js'
 let tail=Promise.resolve()
 export function schedulePhone(data,request=false){
   if(!mobile)return
+  const snapshot={...data,tasks:data.tasks.map(t=>({...t}))}
   tail=tail.then(async()=>{
     const {LocalNotifications:n}=await import('@capacitor/local-notifications')
-    const existing=await n.getPending()
-    if(existing.notifications.length)await n.cancel(existing)
-    if(!data.phoneAlerts)return
-    const permission=request?await n.requestPermissions():await n.checkPermissions()
-    if(permission.display!=='granted')throw Error()
-    const notifications=[]
-    for(const t of data.tasks){
-      if(t.paused||t.done)continue
-      const at=new Date(t.snooze||t.due)
-      if(at<=new Date())continue
-      const time=at.toTimeString().slice(0,5),a=data.from,b=data.until
-      if(a>b?time>=a||time<b:time>=a&&time<b){
-        if(time>=a&&a>b)at.setDate(at.getDate()+1)
-        at.setHours(...b.split(':').map(Number),0,0)
-      }
-      notifications.push({id:notifications.length+1,title:'Mochi',body:'A reminder is due. Open Tasks to review.',schedule:{at}})
-    }
-    if(notifications.length)await n.schedule({notifications})
+    await syncReminders(n,snapshot,request)
   }).catch(()=>{$('desk-status').textContent='Phone notifications unavailable. Check Android permissions.'})
+  return tail
 }
 export function setupMobile({storage,getFacts,addFact}){
   if(mobile){
@@ -79,7 +65,8 @@ export function setupMobile({storage,getFacts,addFact}){
     if(!file)return
     $('payload').value=''
     if(file.size>1200000)return status('File too large.')
-    $('payload').value=await file.text()
+    try{const value=await file.text();if(e.target.files[0]===file)$('payload').value=value}
+    catch{status('Could not read this file. Select it again.')}
   }
   async function work(exporting){
     const pass=$('passphrase').value
@@ -109,6 +96,11 @@ export function setupMobile({storage,getFacts,addFact}){
         const old=snapshot(),next=merge(old,incoming)
         if(!confirm('Add '+(next.notes.length-old.notes.length)+' notes, '+(next.facts.length-old.facts.length)+' facts and '+(next.tasks.length-old.tasks.length)+' paused reminders? Mochi will reload.'))return status('Cancelled.')
         const desk=JSON.parse(storage.getItem('mochi.desk.v1')||'{"packs":[]}')
+        if(mobile){
+          restoreLocal(storage,desk,next)
+          location.reload()
+          return
+        }
         for(const fact of next.facts.slice(old.facts.length))if(!await addFact(fact))throw Error()
         storage.setItem('mochi.notes.v1',JSON.stringify(next.notes))
         storage.setItem('mochi.desk.v1',JSON.stringify({...desk,tasks:next.tasks}))

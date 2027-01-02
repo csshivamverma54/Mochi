@@ -54,9 +54,12 @@ export function setupDesk({storage,invoke,openPlan,updatePreferences,assistant,p
       Object.assign(data,saved)
     }
   }catch{broken=true;status('Saved data unavailable. Session only.')}
-  function save(){
-    if(mobile)schedulePhone(data)
-    try{if(broken)throw Error();storage.setItem(key,JSON.stringify(data))}
+  function save(requestPermission=false){
+    try{
+      if(broken)throw Error()
+      storage.setItem(key,JSON.stringify(data))
+      if(mobile)schedulePhone(data,requestPermission)
+    }
     catch{status('Could not save changes. Session only.')}
   }
   function button(parent,label,fn){
@@ -76,8 +79,8 @@ export function setupDesk({storage,invoke,openPlan,updatePreferences,assistant,p
   const local=t=>new Date(t-new Date(t).getTimezoneOffset()*60000).toISOString().slice(0,16)
   $('parse').onclick=()=>{
     try{
-      editing=null;$('schedule').textContent='Save reminder'
       const task=parseReminder($('natural').value)
+      editing=null;$('schedule').textContent='Save reminder'
       $('subject').value=task.title
       $('when').value=local(Math.ceil(task.due/60000)*60000)
       $('repeat').value=task.repeat
@@ -89,7 +92,12 @@ export function setupDesk({storage,invoke,openPlan,updatePreferences,assistant,p
     if(!title||!(due>Date.now())||local(due)!==$('when').value)return status('Enter a task and a valid future local time.')
     if(!editing&&data.tasks.length>=100)return status('Remove old tasks first. Limit 100.')
     const next={title,due,repeat:$('repeat').value}
-    if(editing){data.tasks[data.tasks.indexOf(editing)]=next;editing=null}
+    if(editing){
+      if(editing.paused)next.paused=true
+      if(editing.due===due&&editing.snooze)next.snooze=editing.snooze
+      data.tasks[data.tasks.indexOf(editing)]=next
+      editing=null
+    }
     else data.tasks.push(next)
     $('subject').value=$('natural').value=$('when').value=''
     $('schedule').textContent='Save reminder';status('Reminder saved.');save();draw()
@@ -176,8 +184,7 @@ export function setupDesk({storage,invoke,openPlan,updatePreferences,assistant,p
     field.parentElement.parentElement.querySelector('p:last-child').textContent='Android may delay reminders. Quiet hours move notifications to the next allowed time. Focus mutes the in-app banner only.'
     field.onchange=()=>{
       data.phoneAlerts=field.checked
-      schedulePhone(data,true)
-      save()
+      save(field.checked)
     }
     if(data.phoneAlerts)schedulePhone(data)
   }

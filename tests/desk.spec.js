@@ -64,3 +64,27 @@ test('pack import is inert, reversible and persists until removed',async({page:p
   await pack.getByText('Remove').click()
   await expect(pack).toHaveCount(0)
 })
+
+test('editing a paused reminder keeps it paused',async({page:p})=>{
+  await p.fill('#natural','Read in 30 minutes')
+  await p.click('#parse')
+  await p.click('#schedule')
+  const row=p.locator('#task-list article').first()
+  await row.getByText('Pause',{exact:true}).click()
+  await row.getByText('Edit',{exact:true}).click()
+  await p.fill('#subject','Read SQL')
+  await p.click('#schedule')
+  await expect(row.getByText('Resume',{exact:true})).toBeVisible({timeout:1200})
+})
+
+test('a failed natural language parse does not turn an edit into a duplicate',async({page:p})=>{
+  await p.fill('#natural','Read in 30 minutes')
+  await p.click('#parse')
+  await p.click('#schedule')
+  await p.locator('#task-list').getByText('Edit',{exact:true}).click()
+  await p.fill('#natural','invalid')
+  await p.click('#parse')
+  await p.fill('#subject','Read SQL')
+  await p.click('#schedule')
+  await expect(p.locator('#task-list article')).toHaveCount(1,{timeout:1200})
+})

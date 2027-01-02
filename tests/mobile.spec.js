@@ -300,3 +300,45 @@ test('device errors keep the failed command available for retry',async({page})=>
   await expect(page.locator('#feedback')).toContainText('App no longer available')
   await expect(page.locator('#chat-input')).toHaveValue('open Camera',{timeout:1000})
 })
+
+test('Android encrypted restore preserves local notes, memory, preferences and snooze across reload',async({page})=>{
+  await page.addInitScript(()=>{
+    window.androidBridge={postMessage:()=>{}}
+    HTMLCanvasElement.prototype.getContext=()=>null
+  })
+  const {unseal}=await import('../src/companion/transfer.js')
+  const pass='mochi transfer test only'
+  const due=Date.now()+3600000
+  await page.goto('/companion.html')
+  await page.evaluate(due=>{
+    localStorage.setItem('mochi.notes.v1',JSON.stringify(['old','incoming']))
+    localStorage.setItem('mochi.facts.v1',JSON.stringify(['new memory']))
+    localStorage.setItem('mochi.desk.v1',JSON.stringify({packs:[],tasks:[{title:'Read',repeat:'once',due,snooze:due+600000}]}))
+  },due)
+  await page.reload()
+  await page.click('#settings-toggle')
+  await page.click('#transfer summary')
+  await page.fill('#passphrase',pass)
+  await page.click('#export-data')
+  await expect(page.locator('#payload')).toHaveValue(/^MOCHI1[.]/)
+  const copy=await page.inputValue('#payload')
+  expect((await unseal(copy,pass)).notes).toEqual(['old','incoming'])
+  await page.goto('/companion.html')
+  await page.evaluate(()=>{
+    localStorage.setItem('mochi.notes.v1',JSON.stringify(['old','old']))
+    localStorage.setItem('mochi.facts.v1',JSON.stringify(['original']))
+    localStorage.setItem('mochi.desk.v1',JSON.stringify({theme:'Plum',packs:[],tasks:[]}))
+  })
+  await page.reload()
+  await page.click('#settings-toggle')
+  await page.click('#transfer summary')
+  await page.fill('#payload',copy)
+  await page.fill('#passphrase',pass)
+  page.once('dialog',d=>d.accept())
+  await Promise.all([page.waitForEvent('load'),page.click('#merge-data')])
+  const saved=await page.evaluate(()=>['notes','facts','desk'].map(k=>JSON.parse(localStorage.getItem('mochi.'+k+'.v1'))))
+  expect(saved[0]).toEqual(['old','old','incoming'])
+  expect(saved[1]).toEqual(['original','new memory'])
+  expect(saved[2].theme).toBe('Plum')
+  expect(saved[2].tasks[0]).toMatchObject({title:'Read',paused:true,snooze:due+600000})
+})
