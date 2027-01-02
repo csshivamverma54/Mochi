@@ -79,7 +79,7 @@ public class FloatService extends Service {
                 }
             });
             wm.addView(bubble,params);active=true;
-        }catch(Exception e){stopSelf();}
+        }catch(RuntimeException e){android.util.Log.e("MochiFloat","Could not start overlay",e);stopSelf();}
         return START_NOT_STICKY;
     }
     private void updatePosition(){
@@ -97,7 +97,7 @@ public class FloatService extends Service {
     public void onDestroy(){
         active=false;
         if(animation!=null)animation.cancel();
-        try{if(bubble!=null&&bubble.isAttachedToWindow())wm.removeView(bubble);}catch(IllegalArgumentException detached){}
+        try{if(bubble!=null&&bubble.isAttachedToWindow())wm.removeView(bubble);}catch(IllegalArgumentException detached){android.util.Log.d("MochiFloat","Overlay already detached",detached);}
         stopForeground(true);super.onDestroy();
     }
 }

@@ -29,7 +29,7 @@ public class CommandActivity extends Activity implements RecognitionListener {
     private boolean wake(){return hands!=null&&hands.isChecked();}
     private void again(){
         loop.removeCallbacksAndMessages(null);
-        if(wake())loop.postDelayed(()->{if(wake()&&!listening&&cloud==null&&hasWindowFocus())listen();},900);
+        if(!isDestroyed()&&!isFinishing()&&wake())loop.postDelayed(()->{if(wake()&&!listening&&cloud==null&&hasWindowFocus())listen();},900);
     }
     private void addOperator(LinearLayout box){
         operator=new Operator(this,status);
@@ -91,14 +91,16 @@ public class CommandActivity extends Activity implements RecognitionListener {
             send.setText(enabled?"Ask Groq":"Run");
             status.setText(enabled?"Talk sends one transcript to Groq. Responses are read aloud.":"Local commands");
             if(enabled&&voice==null)voice=new android.speech.tts.TextToSpeech(this,code->{
-                if(code!=0||voice==null||voice.getVoices()==null)return;
+                if(code!=0||voice==null||isDestroyed())return;
+                Set<android.speech.tts.Voice> voices=voice.getVoices();
+                if(voices==null)return;
                 String language=getIntent().getStringExtra("language"); Locale target=Locale.forLanguageTag(language==null?"en-IN":language);
                 voice.setOnUtteranceProgressListener(new android.speech.tts.UtteranceProgressListener(){
                     public void onStart(String id){}
                     public void onError(String id){onDone(id);}
                     public void onDone(String id){if("last".equals(id))runOnUiThread(()->again());}
                 });
-                for(android.speech.tts.Voice v:voice.getVoices()){
+                for(android.speech.tts.Voice v:voices){
                     if(!v.isNetworkConnectionRequired()&&v.getLocale().getLanguage().equals(target.getLanguage())){
                         voiceReady=voice.setVoice(v)==0;
                         if(voiceReady&&v.getLocale().equals(target))break;
@@ -169,7 +171,7 @@ public class CommandActivity extends Activity implements RecognitionListener {
         mic=button(controls,"Talk",v->{if(listening){halt();status.setText("Stopped");}else{if(operator!=null)operator.stop();listen();}});
         send=button(controls,floating?"Run":"Use text",v->runCommand());
         if(floating){addCloud(box);addOperator(box);}
-        permission=button(row(box),"Open app permissions",v->startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,Uri.parse("package:"+getPackageName()))));
+        permission=button(row(box),"Open app permissions",v->openPermissions());
         permission.setVisibility(View.GONE);
         LinearLayout footer=row(box);
         if(floating)button(footer,"Open Mochi",v->open(""));
@@ -178,7 +180,23 @@ public class CommandActivity extends Activity implements RecognitionListener {
         getWindow().setBackgroundDrawableResource(android.R.color.transparent);
         getWindow().setLayout(Math.min(dp(380),getResources().getDisplayMetrics().widthPixels-dp(28)),WindowManager.LayoutParams.WRAP_CONTENT);
         getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN|WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
-        if(!floating&&state==null)listen();
+        if(state!=null){
+            input.setText(state.getString("draft",""));
+            input.setSelection(input.length());
+            if(state.getBoolean("denied"))denied();
+        }else if(!floating)listen();
+    }
+    @Override protected void onSaveInstanceState(Bundle out){
+        super.onSaveInstanceState(out);
+        out.putString("draft",input.getText().toString());
+        out.putBoolean("denied",permission.getVisibility()==View.VISIBLE);
+    }
+    private void openPermissions(){
+        try{
+            startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,Uri.parse("package:"+getPackageName())));
+        }catch(android.content.ActivityNotFoundException|SecurityException unavailable){
+            status.setText("Open Settings → Apps → Mochi → Permissions to allow microphone access.");
+        }
     }
     private void open(String text){
         pending.set(text);
@@ -263,7 +281,9 @@ public class CommandActivity extends Activity implements RecognitionListener {
     }
     @Override protected void onActivityResult(int code,int result,Intent data){
         super.onActivityResult(code,result,data);
-        if(code==42&&result==RESULT_OK&&data!=null)received(data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS));
+        if(code!=42)return;
+        if(result==RESULT_OK&&data!=null)received(data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS));
+        else status.setText("Listening cancelled. Tap Talk to retry or type below.");
     }
     private void stopMic(){
         listening=false;mic.setText("Talk");
@@ -272,7 +292,9 @@ public class CommandActivity extends Activity implements RecognitionListener {
         recognizer=null;
         if(previous!=null)previous.destroy();
     }
-    @Override protected void onStop(){if(floating)ScreenAgent.granted=null;halt();super.onStop();}
+    @Override protected void onStop(){if(floating)ScreenAgent.granted=null;
+        if(listening||cloud!=null||wake())status.setText("Stopped. Tap Talk or submit your text to retry.");
+        halt();super.onStop();}
     private void received(ArrayList<String> words){
         stopMic();
         if(words==null||words.isEmpty()||words.get(0)==null||words.get(0).trim().isEmpty()){status.setText("Please try again.");again();return;}

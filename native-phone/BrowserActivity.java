@@ -10,7 +10,7 @@ import android.widget.*;
 import java.util.*;
 import java.util.regex.*;
 
-public class BrowserActivity extends Activity {
+public class BrowserActivity extends androidx.activity.ComponentActivity {
     private EditText input;
     private TextView state,answer;
     private LinearLayout sources;
@@ -38,7 +38,7 @@ public class BrowserActivity extends Activity {
         box.setOnApplyWindowInsetsListener((v,i)->{v.setPadding(18,i.getSystemWindowInsetTop()+12,18,i.getSystemWindowInsetBottom()+12);return i;});
         label(box,"Mochi Browser",22);
         input=new EditText(this);input.setTextColor(0xff30284d);input.setHintTextColor(0xff675b84);input.setHint("Search or enter an HTTPS address");input.setMaxLines(3);
-        input.setText(getIntent().getStringExtra("query"));box.addView(input);
+        input.setText(saved==null?getIntent().getStringExtra("query"):saved.getString("draft",""));box.addView(input);
         LinearLayout bar=new LinearLayout(this);box.addView(bar);
         button(bar,"Go",this::go);button(bar,"Stop",()->{stop();state.setText("Stopped");});
         button(bar,"Results",()->{stop();showPage(false);state.setText("Research");});button(bar,"Close",this::finish);
@@ -63,25 +63,52 @@ public class BrowserActivity extends Activity {
                 if(!"GET".equals(r.getMethod())||!WebTask.safe(r.getUrl().toString()))return new WebResourceResponse("text/plain","UTF-8",null);
                 return null;
             }
-            @Override public void onPageStarted(WebView v,String u,android.graphics.Bitmap icon){running=true;origin=null;state.setText(u);}
+            @Override public void onPageStarted(WebView v,String u,android.graphics.Bitmap icon){if(v.getVisibility()!=View.VISIBLE)return;
+                running=true;origin=null;state.setText(u);
+                clock.removeCallbacks(pageTimeout);
+                clock.postDelayed(pageTimeout,45000);}
             @Override public void onPageFinished(WebView v,String u){
-                if(!running||!u.equals(v.getUrl()))return;
+                if(!running||u==null||!u.equals(v.getUrl())||v.getVisibility()!=View.VISIBLE)return;
+                clock.removeCallbacks(pageTimeout);
                 running=false;origin=WebTask.safe(u)?Uri.parse(u).getHost():null;state.setText(u);
                 if(find!=null){v.findAllAsync(find);find=null;}
             }
             @Override public void onReceivedError(WebView v,WebResourceRequest r,WebResourceError e){
-                if(r.isForMainFrame()){running=false;state.setText("Page unavailable. "+e.getDescription());}
+                if(r.isForMainFrame()&&running)failed("Page unavailable. "+e.getDescription());
+            }
+            @Override public void onReceivedHttpError(WebView v,WebResourceRequest r,WebResourceResponse response){
+                if(r.isForMainFrame()&&running)failed("Page unavailable. HTTP "+response.getStatusCode());
             }
         });
-        page.setFindListener((index,count,done)->{if(done)state.setText(count+" matches · "+page.getUrl());});
+        page.setFindListener((index,count,done)->{if(done&&origin!=null)state.setText(count+" matches · "+page.getUrl());});
         box.addView(page,new LinearLayout.LayoutParams(-1,0,1));showPage(false);setContentView(box);
-        if(!input.getText().toString().isEmpty())go();
+        getOnBackPressedDispatcher().addCallback(this,new androidx.activity.OnBackPressedCallback(true){
+            @Override public void handleOnBackPressed(){
+                if(page.getVisibility()!=View.VISIBLE){finish();return;}
+                stop();
+                if(page.canGoBack())page.goBack();
+                else {showPage(false);state.setText("Research");}
+            }
+        });
+        if(saved!=null){
+            if(saved.containsKey("answer"))answer.setText(saved.getString("answer"));
+            state.setText("Ready. Tap Go to retry.");
+        }else if(input.length()>0)go();
     }
     private void showPage(boolean visible){
         if(!visible)origin=null;
         report.setVisibility(visible?View.GONE:View.VISIBLE);page.setVisibility(visible?View.VISIBLE:View.GONE);
     }
+    private final Runnable pageTimeout=()->{
+        if(running){stop();state.setText("Page timed out. Tap Go to retry.");}
+    };
+    private void failed(String message){
+        origin=null;running=false;find=null;
+        clock.removeCallbacks(pageTimeout);
+        state.setText(message);
+    }
     private void stop(){
+        origin=null;
         running=false;find=null;clock.removeCallbacksAndMessages(null);
         if(job!=null){job.cancel();job=null;}
         page.stopLoading();
@@ -126,9 +153,17 @@ public class BrowserActivity extends Activity {
             });}
         });
     }
-    @Override public void onBackPressed(){
-        if(page.getVisibility()==View.VISIBLE){if(page.canGoBack())page.goBack();else showPage(false);}
-        else finish();
+    @Override protected void onSaveInstanceState(Bundle out){
+        super.onSaveInstanceState(out);
+        out.putString("draft",input.getText().toString());
+        if(answer.length()<=24000)out.putString("answer",answer.getText().toString());
     }
-    @Override protected void onDestroy(){origin=null;stop();page.destroy();super.onDestroy();}
+    @Override protected void onDestroy(){
+        stop();
+        page.setFindListener(null);
+        page.setWebViewClient(new WebViewClient());
+        ((ViewGroup)page.getParent()).removeView(page);
+        page.destroy();
+        super.onDestroy();
+    }
 }

@@ -1,4 +1,4 @@
-import {readFileSync,writeFileSync,copyFileSync,existsSync,rmSync,readdirSync} from 'node:fs'
+import {mkdirSync,readFileSync,writeFileSync,copyFileSync,existsSync,rmSync,readdirSync} from 'node:fs'
 import {execFileSync} from 'node:child_process'
 function cap(command){execFileSync(process.execPath,['node_modules/@capacitor/cli/bin/capacitor',command,'android'],{stdio:'inherit'})}
 copyFileSync('dist/companion.html','dist/index.html')
@@ -74,3 +74,11 @@ if(!agentManifest.includes('.ScreenAgent'))writeFileSync(manifest,agentManifest.
     </service></application>`))
 const browserManifest=readFileSync(manifest,'utf8')
 if(!browserManifest.includes('.BrowserActivity'))writeFileSync(manifest,browserManifest.replace('</application>','<activity android:name=".BrowserActivity" android:exported="false" android:label="Mochi Browser"/></application>'))
+
+for(const [source,example,name] of [['test','ExampleUnitTest','MochiUnitTest'],['androidTest','ExampleInstrumentedTest','MochiUiTest']]){
+  const base='android/app/src/'+source+'/java/'
+  rmSync(base+'com/getcapacitor/myapp/'+example+'.java',{force:true})
+  const dest=base+'codes/nexoraai/mochi/'
+  mkdirSync(dest,{recursive:true})
+  copyFileSync('tests/native/'+name+'.java',dest+name+'.java')
+}

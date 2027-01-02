@@ -96,6 +96,7 @@ public class PhonePlugin extends Plugin {
     @PluginMethod public void speak(PluginCall call){
         if(!ready){call.reject("Check Android text-to-speech settings.");return;}
         String text=call.getString("text","");
+        if(text.trim().isEmpty()){call.reject("There is no text to read.");return;}
         String id=call.getString("id","reply");
         String language=call.getString("language","en-IN");
         android.speech.tts.Voice chosen=null;
