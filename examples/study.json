@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "name": "Python practice",
+  "theme": "Plum",
+  "outfit": "Engineer",
+  "steps": [
+    {"op":"app","target":"Notepad"},
+    {"op":"web","target":"https://docs.python.org/3/tutorial/"}
+  ]
+}

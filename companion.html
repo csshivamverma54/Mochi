@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#102d32">
+  <title>Mochi · Personal companion</title>
+</head>
+<body>
+  <main id="companion" class="companion">
+    <header id="drag-region" class="topbar">
+      <div class="identity"><span class="mochi-mark" aria-hidden="true"><i></i><i></i></span><div><h1>Mochi</h1><span id="mode-label">Local companion</span></div></div>
+      <div class="window-tools" aria-label="Companion controls">
+        <button id="pin" class="icon-button native-only" type="button" title="Always on top" aria-label="Always on top" aria-pressed="true">◆</button>
+        <button id="settings-toggle" class="icon-button" type="button" aria-label="Settings" title="Settings" aria-expanded="false">⚙</button>
+        <button id="minimize" class="icon-button native-only" type="button" aria-label="Minimize" title="Minimize">−</button>
+        <button id="close" class="icon-button native-only" type="button" aria-label="Close" title="Close">×</button>
+      </div>
+    </header>
+    <button class="secondary-button" id="desk-open">Tasks & routines</button><button id="due-banner" hidden></button>
+    <section class="stage" aria-label="Mochi character">
+      <div class="orbit orbit-1"></div><div class="orbit orbit-2"></div><div class="halo"></div><div class="ground-glow"></div>
+      <canvas id="mochi-canvas" tabindex="0" role="button" aria-label="Mochi character. Click or press Enter to wave."></canvas>
+      <div id="fallback" hidden><span class="fallback-face" aria-hidden="true">••</span><p>3D rendering is unavailable. Chat and tools still work.</p></div>
+      <span id="character-state" class="state"><span></span><b id="state-text">Ready</b></span>
+    </section>
+    <div class="greeting"><p id="speech" aria-live="polite">Hey! I’m here when you need me.</p><button id="wave" class="quiet-button" type="button">Wave</button></div>
+    <div id="focus-box" class="focus-box" hidden><div><span>Focus session</span><strong id="focus-time">25:00</strong></div><button id="stop-focus" class="quiet-button" type="button">Stop</button></div>
+    <nav class="actions" aria-label="Companion actions">
+      <button id="chat-toggle" class="primary-button" type="button" aria-expanded="false"><span aria-hidden="true">✦</span> Talk to Mochi</button>
+      <button id="focus-start" class="secondary-button" type="button">Focus 25</button>
+    </nav>
+    <section id="chat-panel" class="panel" aria-label="Conversation" hidden>
+      <button class="secondary-button" id="actions-open">Desktop actions</button>
+      <button class="secondary-button" id="review-open">Review screen, code or document</button>
+      <div class="panel-title"><h2>Conversation</h2><button id="chat-hide" class="quiet-button" type="button">Close</button></div>
+      <div id="messages" class="messages" role="log" aria-label="Messages" aria-live="polite">
+        <div class="message assistant"><span>Mochi</span><p>Hi! I can keep notes, tell the time and help you focus. Type help to see all local commands.</p></div>
+      </div>
+      <div class="quick-actions" aria-label="Quick commands">
+        <button type="button" data-command="help">Commands</button><button type="button" data-command="notes">Notes</button><button type="button" data-command="time">Time</button>
+      </div>
+      <div class="quick-actions" id="proposal" hidden><span id="candidate"></span><button id="approve">Save memory</button><button id="dismiss">Dismiss</button></div>
+      <div class="quick-actions"><button id="talk" hidden>Speak to AI</button><button id="interrupt" hidden>Interrupt</button></div>
+      <div class="quick-actions"><button id="dictate" type="button">Dictate</button><button id="read" type="button">Read reply</button><button id="ask" type="button" hidden>Ask AI</button><button id="forget" type="button" hidden>Reset AI context</button></div><small id="feedback" role="status"></small>
+      <form id="chat-form"><label class="sr-only" for="chat-input">Message Mochi</label><input id="chat-input" autocomplete="off" maxlength="500" placeholder="Message Mochi…"><button class="send-button" type="submit" aria-label="Send message">↑</button></form>
+    </section>
+    <section id="settings-panel" class="panel" aria-label="Settings" hidden>
+      <div class="panel-title"><h2>Settings</h2><button id="settings-hide" class="quiet-button" type="button">Close</button></div>
+      <label class="setting-row">Enable local AI<input type="checkbox" id="ai"></label><label class="setting-row" hidden id="model-row">Ollama model<input id="model" maxlength="100" value="qwen2.5:0.5b"></label><p class="privacy-note">Ask AI sends your prompt and up to four prior AI exchanges to this computer on port 11434. Enter runs local commands.</p>
+      <label class="setting-row">Reply style<select id="tone"><option>Companion</option><option>Mentor</option><option>Concise</option></select></label>
+      <details><summary>Long-term memory</summary>
+        <p class="privacy-note">Save up to 64 facts in plain text on this device. Avoid secrets. Only checked facts go to Ollama this session. Changes reset AI context.</p>
+        <label class="setting-row">Semantic recall<input id="semantic" type="checkbox"></label><p class="privacy-note">Uses Ollama all-minilm to rank checked facts. If unavailable, only the first four checked facts are used.</p>
+        <form id="remember"><input id="fact" aria-label="New memory" placeholder="I’m learning Python" required maxlength="160"><button>Save</button></form>
+        <div id="facts"></div><small id="memory-status" role="status"></small>
+      </details>
+      <label class="setting-row">Outfit<select id="outfit"></select></label>
+      <label class="setting-row">Graphics quality<select id="quality"><option value="0">Battery saver</option><option value="1">Low</option><option value="2">Balanced</option><option value="3">High</option></select></label>
+      <label class="setting-row">Character motion<input id="motion" type="checkbox"></label>
+      <p class="privacy-note">Preferences and notes stay on this device. Voice dictation may send audio to your browser’s speech service.</p>
+      <p id="settings-status" role="status"></p>
+      <a class="viewer-link" href="./index.html" id="viewer-link">Open original character viewer</a>
+    </section>
+  </main>
+    <dialog id="desk" aria-label="Tasks and routines"></dialog>
+    <dialog id="actions" aria-label="Desktop actions"></dialog>
+    <dialog id="review" aria-labelledby="review-heading"></dialog>
+  <script type="module" src="/src/companion/main.js"></script>
+</body>
+</html>
